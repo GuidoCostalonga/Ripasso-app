@@ -33,7 +33,7 @@ function voceItaliana() {
 }
 
 function visibile(el) {
-  return el.offsetParent !== null && !el.closest("[hidden], .barra, #lettore, .nota, .indietro, .schede-nav");
+  return el.offsetParent !== null && !el.closest("[hidden], .barra, #lettore, .nota, .indietro, .schede-nav, .crediti, .suggerimento, dialog");
 }
 
 // Divide il testo degli elementi leggibili in frasi, ognuna dentro uno <span class="frase">.
