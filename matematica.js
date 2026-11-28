@@ -4,6 +4,7 @@ import * as db from "./store.js";
 import { trascriviEsercizio, controllaPassaggio } from "./ai.js";
 import { prepara } from "./colonna.js";
 import { latexInItaliano, parla } from "./leggimate.js";
+import { apriAnteprima } from "./esporta.js";
 
 const MATHLIVE = "https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.mjs";
 const COLORI = [["#222222", "Nero"], ["#D55E00", "Rosso"], ["#0072B2", "Blu"], ["#009E73", "Verde"]];
@@ -24,6 +25,11 @@ async function caricaMathLive() {
       M.keypressSound = null;
       M.plonkSound = null;
       try { M.locale = "it"; } catch {}
+      // stile delle formule statiche, usate nella stampa
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive-static.css";
+      document.head.append(css);
       return m;
     });
   }
@@ -163,7 +169,7 @@ async function paginaQuaderno(radice, profilo, qid) {
       <button type="button" class="pulsante" data-azione="foto">📷 Esercizio da foto</button>
       <button type="button" class="pulsante" data-azione="formule">📐 Formule</button>
       <button type="button" class="pulsante" data-azione="leggi-tutto">🔊 Leggi tutto</button>
-      <button type="button" class="pulsante" data-azione="stampa">🖨 Stampa</button>
+      <button type="button" class="pulsante" data-azione="stampa">📄 PDF e stampa</button>
     </div>
     <div id="esito-quaderno"></div>
     <button type="button" class="testo pericolo" data-azione="elimina-quaderno">Elimina questo quaderno</button>`;
@@ -282,7 +288,13 @@ async function paginaQuaderno(radice, profilo, qid) {
       disegnaRighe(q.righe.length - 1);
     }
     if (azione === "leggi-tutto") parla(q.righe.map((r, i) => `Riga ${i + 1}. ${testoRiga(r) || "vuota"}.`).join(" "));
-    if (azione === "stampa") window.print();
+    if (azione === "stampa") {
+      const ml = await caricaMathLive();
+      const righe = q.righe.map((r, i) => r.tipo === "testo"
+        ? `<div class="riga-stampa testo"><span class="num">${i + 1}</span><p>${esc(r.valore).replace(/\n/g, "<br>")}</p></div>`
+        : `<div class="riga-stampa"><span class="num">${i + 1}</span><span class="formula">${r.valore ? ml.convertLatexToMarkup(r.valore) : "&nbsp;"}</span></div>`);
+      apriAnteprima({ titolo: q.titolo, sottotitolo: `${profilo.nome}, ${profilo.classe}`, sezioni: [{ orientamento: "verticale", blocchi: righe }] });
+    }
     if (azione === "formule") apriFormule();
     if (azione === "foto") apriFoto();
     if (azione === "elimina-quaderno" && confirm("Eliminare il quaderno?")) { db.eliminaQuaderno(q.id); location.hash = "#/matematica"; }
@@ -528,6 +540,7 @@ function paginaColonna(radice) {
     const esito = radice.querySelector("#op-esito");
     try {
       const op = prepara(tipo, form.op.value || form.op.placeholder);
+      op.testo = (form.op.value || form.op.placeholder).trim();
       esito.innerHTML = "";
       avviaOperazione(radice.querySelector("#op-area"), op);
     } catch (errore) {
@@ -608,7 +621,10 @@ function avviaOperazione(area, op) {
           <div class="tastierino">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button type="button" data-cifra="${n}">${n}</button>`).join("")}
             <button type="button" data-op="aiuto" class="aiuto">💡 Aiuto</button></div>`
           : `<div class="avviso ok">Finito! Il risultato è ${esc(op.esito)}.${op.nota ? " " + esc(op.nota) : ""}</div>`}
-        <button type="button" class="testo" data-op="ricomincia">↺ Ricomincia</button>
+        <div class="azioni">
+          <button type="button" class="testo" data-op="ricomincia">↺ Ricomincia</button>
+          ${p ? "" : '<button type="button" class="pulsante" data-op="stampa">📄 PDF e stampa</button>'}
+        </div>
       </section>`;
     if (!p) parla(`Bravo! Il risultato è ${op.esito}. ${op.nota || ""}`);
   };
@@ -619,6 +635,13 @@ function avviaOperazione(area, op) {
     const p = op.passi[k];
     const spieg = () => area.querySelector(".spiegazione-op");
     if (b.dataset.op === "ricomincia") { k = 0; sbagli = 0; for (const o of [valori, riporti, prestiti]) for (const c in o) delete o[c]; disegna(); return; }
+    if (b.dataset.op === "stampa") {
+      const griglia = area.querySelector(".colonne, .divisione").outerHTML;
+      const nomi = { addizione: "Addizione", sottrazione: "Sottrazione", moltiplicazione: "Moltiplicazione", divisione: "Divisione" };
+      apriAnteprima({ titolo: `${nomi[op.tipo]} in colonna`, sezioni: [{ orientamento: "verticale", blocchi: [
+        `<div class="op-stampa"><h2>${esc(op.testo || "")}</h2>${griglia}<p class="risultato-stampa">Risultato: <strong>${esc(op.esito)}</strong>${op.nota ? `<br>${esc(op.nota)}` : ""}</p></div>`] }] });
+      return;
+    }
     if (b.dataset.op === "aiuto" && p) { spieg().textContent = p.spiega; parla(p.spiega); return; }
     if (b.dataset.cifra === undefined || !p) return;
     if (b.dataset.cifra === p.attesa) {

@@ -15,6 +15,7 @@ App per il ripasso a casa, pensata per la famiglia. Si apre dal browser del tele
 | Schede da ripetere | Ripasso a intervalli: una scheda ricordata torna dopo 1, 2, 4, 7, 15 e 30 giorni; una dimenticata torna il giorno dopo |
 | Ascolto con righello | Il pulsante Ascolta legge ad alta voce la pagina frase per frase, con una fascia colorata che segue la frase letta e oscura il resto; toccando una frase si riparte da lì; la velocità si regola; il Righello si può usare anche in silenzio, seguendo il dito. Usa la voce del telefono: gratis e senza rete |
 | Carattere ad alta leggibilità | Leggio (medie, superiori, adulti) e Leggio Scuola (primi lettori): b d p q con forme diverse, testo più arioso. In automatico Leggio Scuola per le elementari e Leggio dalle medie; si cambia in Opzioni |
+| PDF e stampa | Pulsante «📄 PDF e stampa» su lezione (scheda, mappa, verifica da svolgere, soluzioni, domande aperte con le righe, schede da ritagliare, risultati), mappa (foglio orizzontale con le fonti delle immagini), quaderno di matematica e operazioni in colonna. Anteprima in fogli A4, poi Scarica PDF, Condividi (per esempio su WhatsApp) o Stampa |
 | Più figli | Un profilo per ciascuno, con nome e classe |
 | Spazio genitori | Lezioni caricate, media delle verifiche, schede in attesa, lezioni da riprendere |
 | Copia di sicurezza | Si scarica un file con tutti i dati e lo si ripristina su un altro telefono |
@@ -75,6 +76,7 @@ I servizi gratuiti di altri fornitori sono stati esclusi perché le loro condizi
 | `matematica.js` | Sezione Matematica: quaderno, calcolatrice parlante, formulario, pagine delle operazioni in colonna |
 | `colonna.js` | Passaggi e spiegazioni delle operazioni in colonna |
 | `leggimate.js` | Lettura delle formule in italiano |
+| `esporta.js` | Anteprima in fogli A4, creazione del PDF, condivisione e stampa |
 | `immagini.js` | Archivio delle immagini delle mappe nel browser |
 | `caratteri/` | Caratteri Leggio e Leggio Scuola con le loro licenze OFL |
 | `stile.css` | Grafica, con tema chiaro e scuro automatico |
@@ -85,7 +87,7 @@ Non serve nessuna compilazione: sono file statici. Per provarla sul computer bas
 
 ## Librerie esterne
 
-Il quaderno di matematica usa MathLive 0.111.4 (licenza MIT), caricato da cdn.jsdelivr.net alla prima apertura e poi conservato per l'uso senza rete.
+Il quaderno di matematica usa MathLive 0.111.4 (licenza MIT), caricato da cdn.jsdelivr.net alla prima apertura e poi conservato per l'uso senza rete. Il PDF si crea con jsPDF 4.2.1 e html2canvas-pro 2.6.3 (licenza MIT), caricati dallo stesso indirizzo quando si preme Scarica PDF.
 
 ## Licenze dei caratteri
 

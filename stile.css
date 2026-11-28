@@ -303,16 +303,6 @@ html[data-carattere="leggio"] body, html[data-carattere="scuola"] body { line-he
 .risultato { display: grid; gap: 4px; padding: 4px; border: 1px solid var(--bordo); border-radius: 10px; background: var(--sfondo); color: var(--testo); font-size: 0.75rem; text-align: center; }
 .risultato img { width: 100%; height: 80px; object-fit: cover; border-radius: 6px; }
 
-@media print {
-  @page { size: A4 landscape; margin: 10mm; }
-  body { background: #fff; }
-  body * { visibility: hidden; }
-  .mappa-area, .mappa-area * { visibility: visible; }
-  .mappa-area { position: absolute; left: 0; top: 0; width: 100%; }
-  .mappa-strumenti, .suggerimento, .crediti summary { display: none; }
-  .crediti[open], .crediti { display: block; }
-  .mappa-scorri { overflow: visible; max-height: none; border: 0; padding: 0; background: #fff; }
-  #righello, #lettore, .barra { display: none !important; }
 }
 
 /* Matematica */
@@ -392,6 +382,56 @@ textarea.campo-riga { font-size: 1.05rem; font-family: inherit; }
 .tastierino { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .tastierino button { min-height: 54px; font-size: 1.5rem; font-weight: 700; border-radius: 12px; border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); }
 .tastierino .aiuto { grid-column: 1 / -1; font-size: 1.1rem; background: var(--info-sfondo); }
+
+/* Anteprima A4, PDF e stampa */
+body.con-anteprima { overflow: hidden; }
+#anteprima-stampa { position: fixed; inset: 0; z-index: 50; background: #6b7069; overflow: auto; }
+.anteprima-barra {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 10px 12px; background: var(--carta); border-bottom: 1px solid var(--bordo);
+}
+.anteprima-stato { color: var(--tenue); font-size: 0.9rem; }
+.anteprima-fogli { display: grid; justify-items: center; gap: 16px; padding: 16px 8px 40px; }
+.foglio {
+  background: #fff; color: #222; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); position: relative;
+  display: grid; grid-template-rows: auto 1fr auto; padding: 48px 56px 36px; box-sizing: border-box; overflow: hidden;
+  color-scheme: light;
+}
+.foglio.verticale { width: 794px; height: 1123px; }
+.foglio.orizzontale { width: 1123px; height: 794px; padding: 36px 44px 28px; }
+.foglio-testa { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: #555; border-bottom: 1px solid #ccc; padding-bottom: 6px; margin-bottom: 14px; }
+.foglio-testa strong { color: #222; }
+.foglio-corpo { overflow: hidden; min-height: 0; font-size: 17px; line-height: 1.5; }
+.foglio-piede { font-size: 12px; color: #777; text-align: center; padding-top: 8px; }
+.foglio h1 { font-size: 26px; margin: 4px 0 8px; }
+.foglio h2 { font-size: 20px; margin: 16px 0 6px; }
+.foglio p { margin: 0 0 8px; }
+.blocco-stampa ul { margin: 0; }
+.domanda-stampa { margin-bottom: 12px; }
+.scelta { margin-left: 18px !important; }
+.spiega-stampa { font-style: normal; color: #555; }
+.righe-scrittura { height: 120px; background: repeating-linear-gradient(to bottom, transparent 0 36px, #bbb 36px 37px); }
+.scheda-stampa { display: grid; grid-template-columns: 1fr 1fr; border: 1px dashed #999; margin-bottom: -1px; }
+.scheda-stampa span { padding: 14px; min-height: 40px; }
+.scheda-stampa span + span { border-left: 1px dashed #999; }
+.mappa-stampa .mappa { background: #fff; }
+.crediti-stampa { font-size: 11px; color: #555; margin-top: 10px; line-height: 1.35; word-break: break-word; }
+.riga-stampa { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #e5e5e5; font-size: 22px; }
+.riga-stampa.testo { font-size: 17px; }
+.riga-stampa .num { font-size: 13px; color: #888; }
+.op-stampa .cella.da-scrivere { border-style: solid; border-color: #ccc; }
+.op-stampa .cella.attiva { border-color: #ccc; background: none; }
+.risultato-stampa { margin-top: 16px !important; font-size: 18px; }
+
+@page { size: A4; margin: 0; }
+@page orizzontale { size: A4 landscape; margin: 0; }
 @media print {
-  .barra-mate, .azioni-riga, .suggerimento { display: none !important; }
+  body.con-anteprima { overflow: visible; background: #fff; }
+  body.con-anteprima > *:not(#anteprima-stampa) { display: none !important; }
+  #anteprima-stampa { position: static; background: none; overflow: visible; }
+  .anteprima-barra { display: none !important; }
+  .anteprima-fogli { display: block; padding: 0; }
+  .foglio { box-shadow: none; margin: 0; break-after: page; zoom: 1 !important; }
+  .foglio:last-child { break-after: auto; }
+  .foglio.orizzontale { page: orizzontale; }
 }
