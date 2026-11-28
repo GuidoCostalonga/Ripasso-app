@@ -3,6 +3,7 @@
 import * as db from "./store.js";
 import { creaMappa } from "./ai.js";
 import { salvaImmagine, indirizzo, eliminaImmagini } from "./immagini.js";
+import { apriAnteprima, adattaAlFoglio } from "./esporta.js";
 
 // Tavolozza adatta ai daltonici: un colore per ramo.
 const COLORI = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9"];
@@ -182,6 +183,33 @@ function disegnaLinee(mappa) {
   svg.innerHTML = linee.join("");
 }
 
+// Sezione per l'anteprima di stampa: un foglio orizzontale con la mappa
+// ridotta per entrarci e, sotto, le fonti delle immagini.
+export function sezioneMappa(lezione, profilo) {
+  const m = lezione.mappa;
+  const fonti = [];
+  (function giro(n) { if (n.immagine?.fonte) fonti.push(n.immagine.fonte); n.figli.forEach(giro); })(m);
+  const crediti = fonti.length
+    ? `<div class="crediti-stampa"><strong>Fonti delle immagini:</strong> ${fonti.map((f) => `${esc(f.voce)}${f.autore ? ", " + esc(f.autore) : ""}, ${esc(f.licenza || "licenza libera")}, ${esc(f.url)}`).join("; ")}</div>`
+    : "";
+  return {
+    orientamento: "orizzontale",
+    blocchi: [`<div class="mappa-stampa">${htmlMappa(m, false, /elementare/.test(profilo.classe))}</div>`, crediti],
+    adatta: async (corpo) => {
+      const mappa = corpo.querySelector(".mappa");
+      await Promise.all([...mappa.querySelectorAll("img[data-img]")].map(async (img) => {
+        const url = await indirizzo(img.dataset.img);
+        if (!url) return;
+        await new Promise((ok) => { img.onload = img.onerror = ok; img.src = url; });
+      }));
+      await document.fonts?.ready;
+      disegnaLinee(mappa);
+      const riservato = corpo.querySelector(".crediti-stampa")?.offsetHeight || 0;
+      adattaAlFoglio(corpo, mappa, riservato + 12);
+    },
+  };
+}
+
 // ---------- Vista ----------
 
 export function vistaMappa(el, lezione, profilo, dopo) {
@@ -220,7 +248,7 @@ export function vistaMappa(el, lezione, profilo, dopo) {
           <button type="button" class="pulsante" data-azione="meno" aria-label="Rimpicciolisci">−</button>
           <button type="button" class="pulsante" data-azione="adatta">${Math.round(zoom * 100)}%</button>
           <button type="button" class="pulsante" data-azione="piu" aria-label="Ingrandisci">＋</button>
-          <button type="button" class="pulsante" data-azione="stampa">🖨 Stampa</button>
+          <button type="button" class="pulsante" data-azione="stampa">📄 PDF e stampa</button>
         </div>
         ${modifica ? '<p class="suggerimento">Tocca un riquadro per cambiare testo, freccia o immagine.</p>' : ""}
         <div class="mappa-scorri">${htmlMappa(m, modifica, maiuscolo)}</div>
@@ -254,12 +282,7 @@ export function vistaMappa(el, lezione, profilo, dopo) {
         zoom = Math.max(0.4, Math.min(1, Math.floor((largo / mappa.scrollWidth) * 100) / 100));
         disegna();
       }
-      if (azione === "stampa") {
-        // Le fonti delle immagini vanno stampate insieme alla mappa.
-        const crediti = el.querySelector(".crediti");
-        if (crediti) crediti.open = true;
-        window.print();
-      }
+      if (azione === "stampa") apriAnteprima({ titolo: `Mappa: ${lezione.titolo}`, sottotitolo: `${profilo.nome}, ${profilo.classe}`, sezioni: [sezioneMappa(lezione, profilo)] });
     });
     el.querySelector(".mappa-fondo").addEventListener("click", async (e) => {
       const azione = e.target.closest("button")?.dataset.azione;

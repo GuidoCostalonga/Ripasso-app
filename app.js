@@ -2,7 +2,8 @@
 import * as db from "./store.js";
 import { creaLezione, correggiRisposta, MODELLI } from "./ai.js";
 import { mostraLettore, nascondiLettore } from "./lettore.js";
-import { vistaMappa, idsImmagini } from "./mappa.js";
+import { vistaMappa, idsImmagini, sezioneMappa } from "./mappa.js";
+import { apriAnteprima } from "./esporta.js";
 import { paginaMatematica } from "./matematica.js";
 import { eliminaImmagini, esportaImmagini, importaImmagini } from "./immagini.js";
 
@@ -251,6 +252,7 @@ function paginaLezione(profilo, lid, scheda = "scheda") {
       <span class="materia">${esc(l.materia)}</span>
       <h1>${esc(l.titolo)}</h1>
       <small>${dataEstesa(l.data)}</small>
+      <button type="button" class="pulsante piccolo" id="stampa-lezione">📄 PDF e stampa</button>
     </header>
     ${l.avviso ? avviso(l.avviso, "info") : ""}
     <p class="nota">🤖 ${AVVISO_IA}</p>
@@ -262,6 +264,7 @@ function paginaLezione(profilo, lid, scheda = "scheda") {
   const viste = { scheda: vistaScheda, mappa: vistaMappa, verifica: vistaVerifica, aperte: vistaAperte, ripeti: vistaRipeti };
   (viste[scheda] || vistaScheda)(contenuto, l, profilo);
   mostraLettore(radice);
+  document.getElementById("stampa-lezione").addEventListener("click", () => sceltaStampaLezione(l, profilo));
   document.getElementById("elimina").addEventListener("click", () => {
     if (confirm("Eliminare la lezione e tutti i suoi risultati?")) {
       eliminaImmagini(idsImmagini(l.mappa));
@@ -269,6 +272,77 @@ function paginaLezione(profilo, lid, scheda = "scheda") {
       vai("#/");
     }
   });
+}
+
+// ---------- PDF e stampa della lezione ----------
+
+function sceltaStampaLezione(l, profilo) {
+  const voci = [
+    ["scheda", "Scheda: riassunto e parole chiave", true],
+    ["mappa", l.mappa ? "Mappa concettuale" : "Mappa concettuale (non ancora creata)", !!l.mappa],
+    ["verifica", "Verifica da svolgere sul foglio", false],
+    ["soluzioni", "Soluzioni della verifica", false],
+    ["aperte", "Domande aperte con le righe per rispondere", false],
+    ["schede", "Schede da ripetere", false],
+    ["risultati", "Risultati delle verifiche fatte", false],
+  ];
+  const d = document.createElement("dialog");
+  d.className = "dialogo-mate";
+  d.innerHTML = `
+    <form method="dialog" class="modulo">
+      <h2>Che cosa metto nel PDF?</h2>
+      ${voci.map(([k, t, si]) => `<label class="opzione"><input type="checkbox" name="${k}" ${si ? "checked" : ""} ${k === "mappa" && !l.mappa ? "disabled" : ""}> <span>${t}</span></label>`).join("")}
+      <div class="azioni">
+        <button value="ok" class="primario">Prepara i fogli</button>
+        <button value="annulla" class="pulsante">Annulla</button>
+      </div>
+    </form>`;
+  document.body.append(d);
+  d.addEventListener("close", () => {
+    const f = d.querySelector("form");
+    const scelte = Object.fromEntries(voci.map(([k]) => [k, f[k].checked]));
+    d.remove();
+    if (d.returnValue !== "ok" || !Object.values(scelte).some(Boolean)) return;
+    apriAnteprima({ titolo: l.titolo, sottotitolo: `${profilo.nome}, ${profilo.classe}`, sezioni: sezioniLezione(l, profilo, scelte) });
+  });
+  d.showModal();
+}
+
+function sezioniLezione(l, profilo, s) {
+  const sezioni = [];
+  const testa = `<div class="blocco-stampa"><span class="materia">${esc(l.materia)}</span><h1>${esc(l.titolo)}</h1></div>`;
+  const verticale = (blocchi) => sezioni.push({ orientamento: "verticale", blocchi: [testa, ...blocchi] });
+  if (s.scheda) {
+    verticale([
+      `<div class="blocco-stampa"><h2>In breve</h2></div>`,
+      ...l.riassunto.map((p) => `<div class="blocco-stampa"><p>${esc(p)}</p></div>`),
+      `<div class="blocco-stampa"><h2>Parole chiave</h2></div>`,
+      ...l.concetti.map((c) => `<div class="blocco-stampa"><p><strong>${esc(c.termine)}</strong>: ${esc(c.spiegazione)}</p></div>`),
+    ]);
+  }
+  if (s.mappa && l.mappa) sezioni.push(sezioneMappa(l, profilo));
+  if (s.verifica && l.verifica.length) {
+    verticale([`<div class="blocco-stampa"><h2>Verifica</h2><p>Nome: ______________________ Data: ____________</p></div>`,
+      ...l.verifica.map((q, i) => `<div class="blocco-stampa domanda-stampa"><p><strong>${i + 1}. ${esc(q.domanda)}</strong></p>${q.opzioni.map((o) => `<p class="scelta">☐ ${esc(o)}</p>`).join("")}</div>`)]);
+  }
+  if (s.soluzioni && l.verifica.length) {
+    verticale([`<div class="blocco-stampa"><h2>Soluzioni della verifica</h2></div>`,
+      ...l.verifica.map((q, i) => `<div class="blocco-stampa"><p><strong>${i + 1}. ${esc(q.domanda)}</strong><br>Risposta giusta: ${esc(q.opzioni[q.corretta])}<br><em class="spiega-stampa">${esc(q.spiegazione)}</em></p></div>`)]);
+  }
+  if (s.aperte && l.aperte.length) {
+    verticale([`<div class="blocco-stampa"><h2>Domande aperte</h2></div>`,
+      ...l.aperte.map((q, i) => `<div class="blocco-stampa domanda-stampa"><p><strong>${i + 1}. ${esc(q.domanda)}</strong></p><div class="righe-scrittura"></div></div>`)]);
+  }
+  if (s.schede && l.schede.length) {
+    verticale([`<div class="blocco-stampa"><h2>Schede da ripetere</h2><p>Ritaglia lungo le righe e piega a metà: domanda davanti, risposta dietro.</p></div>`,
+      ...l.schede.map((c) => `<div class="blocco-stampa scheda-stampa"><span>${esc(c.fronte)}</span><span>${esc(c.retro)}</span></div>`)]);
+  }
+  if (s.risultati) {
+    verticale([`<div class="blocco-stampa"><h2>Risultati delle verifiche</h2>${l.esiti.length
+      ? `<ul>${l.esiti.map((e) => `<li>${dataEstesa(e.data)}: ${e.punti} su ${e.totale}</li>`).join("")}</ul>`
+      : "<p>Nessuna verifica svolta nell'app.</p>"}</div>`]);
+  }
+  return sezioni;
 }
 
 function vistaScheda(el, l) {
