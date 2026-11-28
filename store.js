@@ -63,6 +63,7 @@ export function aggiungiProfilo(nome, classe) {
 export function eliminaProfilo(pid) {
   dati.profili = dati.profili.filter((p) => p.id !== pid);
   dati.lezioni = dati.lezioni.filter((l) => l.profiloId !== pid);
+  dati.quaderni = (dati.quaderni || []).filter((q) => q.profiloId !== pid);
   salva();
 }
 
@@ -118,5 +119,24 @@ export function importa(testo) {
   const nuovi = JSON.parse(testo);
   if (!Array.isArray(nuovi.profili) || !Array.isArray(nuovi.lezioni)) throw new Error("File non valido");
   dati = nuovi;
+  salva();
+}
+
+// ---------- Quaderni di matematica ----------
+
+const quaderni = () => (dati.quaderni ||= []);
+
+export const quaderniDi = (pid) => quaderni().filter((q) => q.profiloId === pid);
+export const quaderno = (qid) => quaderni().find((q) => q.id === qid);
+
+export function aggiungiQuaderno(profiloId, titolo, righe = []) {
+  const q = { id: id(), profiloId, titolo, data: oggi(), righe };
+  quaderni().unshift(q);
+  salva();
+  return q;
+}
+
+export function eliminaQuaderno(qid) {
+  dati.quaderni = quaderni().filter((q) => q.id !== qid);
   salva();
 }

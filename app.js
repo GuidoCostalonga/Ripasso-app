@@ -3,6 +3,7 @@ import * as db from "./store.js";
 import { creaLezione, correggiRisposta, MODELLI } from "./ai.js";
 import { mostraLettore, nascondiLettore } from "./lettore.js";
 import { vistaMappa, idsImmagini } from "./mappa.js";
+import { paginaMatematica } from "./matematica.js";
 import { eliminaImmagini, esportaImmagini, importaImmagini } from "./immagini.js";
 
 const CLASSI = [
@@ -567,6 +568,7 @@ function mostra() {
   else if (pagina === "nuova") paginaNuova(profilo);
   else if (pagina === "lezione") paginaLezione(profilo, a, b);
   else if (pagina === "ripasso") paginaRipasso(profilo);
+  else if (pagina === "matematica") paginaMatematica(radice, profilo, a, b);
   else if (pagina === "genitori") paginaGenitori();
   else paginaHome(profilo);
   window.scrollTo(0, 0);

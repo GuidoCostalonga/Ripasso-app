@@ -222,3 +222,65 @@ export async function creaMappa(chiave, modello, classe, lezione) {
   ].join("\n");
   return chiedi(chiave, modello, istruzioniMappa(classe), [{ type: "text", text: testo }], SCHEMA_MAPPA);
 }
+
+// ---------- Matematica ----------
+
+const REGOLE_LATEX = `Scrivi le formule in LaTeX semplice: \\frac{a}{b} per le frazioni, ^{n} per le potenze, \\sqrt{} per le radici, \\times per la moltiplicazione, : per la divisione, \\left( \\right) per le parentesi, {,} come virgola decimale (per esempio 3{,}5).`;
+
+const SCHEMA_ESERCIZIO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["leggibile", "avviso", "esercizi"],
+  properties: {
+    leggibile: { type: "boolean" },
+    avviso: { type: "string" },
+    esercizi: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["consegna", "formula"],
+        properties: { consegna: { type: "string" }, formula: { type: "string" } },
+      },
+    },
+  },
+};
+
+export async function trascriviEsercizio(chiave, modello, allegati, classe) {
+  const content = allegati.map((a) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: a } }));
+  content.push({ type: "text", text: "Trascrivi gli esercizi di matematica di queste foto." });
+  return chiedi(chiave, modello, `Trascrivi esercizi di matematica dalle foto per un ragazzo di ${classe}.
+- Copia esattamente consegna e testo di ogni esercizio, senza risolverli e senza aggiungere passaggi.
+- "consegna": il testo in parole (per esempio "Calcola il valore dell'espressione"), anche vuoto.
+- "formula": l'espressione, l'equazione o i numeri da cui partire. ${REGOLE_LATEX}
+- Se le foto non si leggono o non contengono esercizi di matematica, metti "leggibile" a false e spiega in "avviso".
+- Se una parte è incerta, segnalalo in "avviso".
+${SICUREZZA}`, content, SCHEMA_ESERCIZIO);
+}
+
+const SCHEMA_CONTROLLO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["esito", "spiegazione", "suggerimento"],
+  properties: {
+    esito: { type: "string", enum: ["corretto", "errore", "incompleto"] },
+    spiegazione: { type: "string" },
+    suggerimento: { type: "string" },
+  },
+};
+
+export async function controllaPassaggio(chiave, modello, classe, consegna, precedente, attuale) {
+  const testo = [
+    consegna ? `Consegna: ${consegna}` : "",
+    `Riga precedente: ${precedente || "(nessuna)"}`,
+    `Riga scritta dal ragazzo: ${attuale}`,
+  ].filter(Boolean).join("\n");
+  return chiedi(chiave, modello, `Sei un insegnante di matematica paziente. Un ragazzo di ${classe} risolve un esercizio un passaggio alla volta.
+Controlla se la riga scritta deriva correttamente dalla riga precedente.
+- "esito": "corretto" se il passaggio è giusto, "errore" se c'è uno sbaglio, "incompleto" se la riga non è finita o non si capisce.
+- "spiegazione": una o due frasi semplici, rivolte al ragazzo. Se c'è un errore, di' dove si trova (quale parte, quale operazione) senza scrivere il risultato giusto.
+- "suggerimento": un consiglio per il prossimo passaggio (per esempio quale operazione fare prima e perché), senza mai scrivere il risultato finale né il passaggio completo.
+- Le formule sono in LaTeX: nelle risposte scrivile in parole o con simboli semplici, non in LaTeX.
+- Tono incoraggiante. Niente trattini come segno di pausa.
+${SICUREZZA}`, [{ type: "text", text: testo }], SCHEMA_CONTROLLO);
+}
