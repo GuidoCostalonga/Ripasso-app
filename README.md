@@ -9,6 +9,7 @@ App per il ripasso a casa, pensata per la famiglia. Si apre dal browser del tele
 | Foto, schermate o PDF della lezione | Si scattano, si scelgono o si incollano fino a 6 foto o schermate di libro, quaderno o appunti, oppure si allega un PDF fino a 20 MB |
 | Scheda di ripasso | Riassunto breve e parole chiave, scritti per la classe del ragazzo |
 | Mappa concettuale | Claude prepara la mappa della lezione (titolo, rami colorati, concetti con verbi sulle frecce) con un'emoji per ogni concetto, secondo le indicazioni per i DSA; oppure la si crea da zero. Ogni riquadro si modifica e riceve un'immagine: foto, immagine scelta o incollata, oppure trovata nelle voci di Wikipedia in italiano con licenza libera (fonti elencate sotto la mappa). Zoom e stampa in A4 orizzontale |
+| Matematica | Quaderno con frazioni, potenze, radici e parentesi scritte come sul quaderno (anche dal telefono), un passaggio per riga: Barra e Riquadra sulla parte selezionata, colori, Ricopia per il passaggio successivo, lettura in italiano di ogni riga, esercizio ricopiato da una foto e controllo del passaggio con un suggerimento che non dà la soluzione. Operazioni in colonna guidate (addizione e sottrazione anche con la virgola, moltiplicazione, divisione), con colonne colorate u da h, riporti e aiuto a voce. Calcolatrice parlante e formulario |
 | Verifica | Domande a scelta multipla con correzione immediata e spiegazione |
 | Domande aperte | Il ragazzo risponde con parole sue e riceve una correzione gentile |
 | Schede da ripetere | Ripasso a intervalli: una scheda ricordata torna dopo 1, 2, 4, 7, 15 e 30 giorni; una dimenticata torna il giorno dopo |
@@ -71,6 +72,9 @@ I servizi gratuiti di altri fornitori sono stati esclusi perché le loro condizi
 | `store.js` | Archivio locale e calendario del ripasso |
 | `lettore.js` | Lettura ad alta voce e righello |
 | `mappa.js` | Mappe concettuali: disegno, modifica, immagini e ricerca su Wikipedia |
+| `matematica.js` | Sezione Matematica: quaderno, calcolatrice parlante, formulario, pagine delle operazioni in colonna |
+| `colonna.js` | Passaggi e spiegazioni delle operazioni in colonna |
+| `leggimate.js` | Lettura delle formule in italiano |
 | `immagini.js` | Archivio delle immagini delle mappe nel browser |
 | `caratteri/` | Caratteri Leggio e Leggio Scuola con le loro licenze OFL |
 | `stile.css` | Grafica, con tema chiaro e scuro automatico |
@@ -78,6 +82,10 @@ I servizi gratuiti di altri fornitori sono stati esclusi perché le loro condizi
 | `manifest.webmanifest`, `icona*` | Nome e icona per la schermata iniziale |
 
 Non serve nessuna compilazione: sono file statici. Per provarla sul computer basta avviare `python3 -m http.server` nella cartella e aprire `http://localhost:8000`.
+
+## Librerie esterne
+
+Il quaderno di matematica usa MathLive 0.111.4 (licenza MIT), caricato da cdn.jsdelivr.net alla prima apertura e poi conservato per l'uso senza rete.
 
 ## Licenze dei caratteri
 
