@@ -98,7 +98,7 @@ function paginaHome(profilo) {
 function paginaNuova(profilo) {
   if (!db.chiaveApi()) {
     radice.innerHTML = `<section class="carta">${avviso("Prima di iniziare serve la chiave di accesso a Claude.", "info")}
-      <a class="pulsante primario" href="#/impostazioni">Vai alle impostazioni</a></section>`;
+      <a class="pulsante primario" href="#/impostazioni">Vai alle opzioni</a></section>`;
     return;
   }
   radice.innerHTML = `
@@ -350,7 +350,7 @@ function vistaAperte(el, l, profilo) {
     });
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!db.chiaveApi()) { esito.innerHTML = avviso("Serve la chiave di accesso: vai in Impostazioni."); return; }
+      if (!db.chiaveApi()) { esito.innerHTML = avviso("Serve la chiave di accesso: vai in Opzioni."); return; }
       const b = f.querySelector(".primario");
       b.disabled = true;
       esito.innerHTML = `<div class="attesa"><span class="rotella"></span> Leggo la tua risposta…</div>`;
@@ -370,6 +370,31 @@ function vistaAperte(el, l, profilo) {
 function vistaRipeti(el, l) {
   const elenco = l.schede.map((_, i) => ({ lezione: l, indice: i }));
   giraSchede(el, elenco, false);
+}
+
+// Tutte le mappe del profilo, con le lezioni che non ne hanno ancora una.
+function paginaMappe(profilo) {
+  const lezioni = db.lezioniDi(profilo.id);
+  const conMappa = lezioni.filter((l) => l.mappa);
+  const senza = lezioni.filter((l) => !l.mappa);
+  const conta = (m) => 1 + m.figli.reduce((t, f) => t + conta(f), 0);
+  radice.innerHTML = `
+    <h1>Mappe concettuali</h1>
+    ${conMappa.length ? `<ul class="elenco">${conMappa.map((l) => `
+      <li><a href="#/lezione/${l.id}/mappa">
+        <span class="materia">${esc(l.materia)}</span>
+        <strong>${esc(l.mappa.emoji || "🗺️")} ${esc(l.mappa.etichetta || l.titolo)}</strong>
+        <small>${esc(l.titolo)} · ${conta(l.mappa)} concetti</small>
+      </a></li>`).join("")}</ul>`
+      : `<p class="vuoto">Non hai ancora creato mappe. Scegli una lezione qui sotto: Claude prepara la mappa, oppure la crei da zero.</p>`}
+    ${senza.length ? `<h2>Crea la mappa di una lezione</h2>
+      <ul class="elenco">${senza.map((l) => `
+        <li><a href="#/lezione/${l.id}/mappa">
+          <span class="materia">${esc(l.materia)}</span>
+          <strong>＋ ${esc(l.titolo)}</strong>
+          <small>${dataEstesa(l.data)}</small>
+        </a></li>`).join("")}</ul>`
+      : lezioni.length ? "" : `<p class="vuoto">Per creare una mappa serve prima una lezione: toccala in <a href="#/nuova">Nuova lezione</a>.</p>`}`;
 }
 
 function paginaRipasso(profilo) {
@@ -462,7 +487,7 @@ function paginaGenitori() {
 function paginaImpostazioni() {
   const chiave = db.chiaveApi();
   radice.innerHTML = `
-    <h1>Impostazioni</h1>
+    <h1>Opzioni</h1>
     <section class="carta">
       <h2>Chiave di accesso a Claude</h2>
       <p>La crea un adulto su <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Resta salvata solo su questo dispositivo. Consigliamo di impostare un tetto di spesa mensile nella stessa pagina.</p>
@@ -549,7 +574,7 @@ function paginaImpostazioni() {
 let incollaAttivo = null;
 addEventListener("paste", (e) => incollaAttivo?.(e));
 
-// Leggio Scuola per le elementari, Leggio dalle medie, salvo scelta diversa in Impostazioni.
+// Leggio Scuola per le elementari, Leggio dalle medie, salvo scelta diversa in Opzioni.
 function applicaCarattere(profilo) {
   const scelta = db.carattere();
   const automatico = profilo && /elementare/.test(profilo.classe) ? "scuola" : "leggio";
@@ -569,6 +594,7 @@ function mostra() {
   else if (pagina === "lezione") paginaLezione(profilo, a, b);
   else if (pagina === "ripasso") paginaRipasso(profilo);
   else if (pagina === "matematica") paginaMatematica(radice, profilo, a, b);
+  else if (pagina === "mappe") paginaMappe(profilo);
   else if (pagina === "genitori") paginaGenitori();
   else paginaHome(profilo);
   window.scrollTo(0, 0);

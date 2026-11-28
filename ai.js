@@ -122,7 +122,7 @@ async function chiedi(chiave, modello, system, content, schema) {
   try {
     risposta = await client.beta.messages.create(richiesta);
   } catch (errore) {
-    if (errore instanceof Anthropic.AuthenticationError) throw new Error("La chiave di accesso non è valida. Controllala in Impostazioni.");
+    if (errore instanceof Anthropic.AuthenticationError) throw new Error("La chiave di accesso non è valida. Controllala in Opzioni.");
     if (errore instanceof Anthropic.RateLimitError) throw new Error("Troppe richieste in poco tempo. Riprova tra un minuto.");
     if (errore instanceof Anthropic.BadRequestError) throw new Error("Richiesta non accettata: " + errore.message);
     if (errore instanceof Anthropic.APIConnectionError) throw new Error("Connessione assente. Controlla la rete e riprova.");
