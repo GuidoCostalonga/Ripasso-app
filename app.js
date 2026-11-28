@@ -5,6 +5,7 @@ import { mostraLettore, nascondiLettore } from "./lettore.js";
 import { vistaMappa, idsImmagini, sezioneMappa } from "./mappa.js";
 import { apriAnteprima } from "./esporta.js";
 import { paginaMatematica } from "./matematica.js";
+import { paginaLibri } from "./libri.js";
 import { eliminaImmagini, esportaImmagini, importaImmagini } from "./immagini.js";
 
 const CLASSI = [
@@ -82,7 +83,10 @@ function paginaHome(profilo) {
            <a class="pulsante primario" href="#/ripasso">Inizia il ripasso</a>`
         : `<p>Per oggi il ripasso è finito. Ottimo lavoro!</p>`}
     </section>
-    <a class="pulsante grande" href="#/nuova">📷 Nuova lezione</a>
+    <div class="azioni due">
+      <a class="pulsante grande" href="#/nuova">📷 Nuova lezione</a>
+      <a class="pulsante grande secondario" href="#/libri">📖 Libri in PDF</a>
+    </div>
     <h2>Le tue lezioni</h2>
     ${lezioni.length ? `<ul class="elenco">${lezioni.map((l) => `
       <li><a href="#/lezione/${l.id}">
@@ -252,6 +256,7 @@ function paginaLezione(profilo, lid, scheda = "scheda") {
       <span class="materia">${esc(l.materia)}</span>
       <h1>${esc(l.titolo)}</h1>
       <small>${dataEstesa(l.data)}</small>
+      ${l.libroId && db.libro(l.libroId) ? `<a class="dal-libro" href="#/libri/${l.libroId}">📖 ${esc(db.libro(l.libroId).titolo)}, pagine ${esc(l.pagineLibro)}</a>` : ""}
       <button type="button" class="pulsante piccolo" id="stampa-lezione">📄 PDF e stampa</button>
     </header>
     ${l.avviso ? avviso(l.avviso, "info") : ""}
@@ -601,7 +606,7 @@ function paginaImpostazioni() {
     </section>
     <section class="carta">
       <h2>Copia di sicurezza</h2>
-      <p>Lezioni, mappe e risultati stanno solo in questo browser. Salvate ogni tanto una copia, anche per passarla su un altro telefono.</p>
+      <p>Lezioni, mappe e risultati stanno solo in questo browser. I PDF dei libri non entrano nella copia: sul nuovo telefono vanno caricati di nuovo. Salvate ogni tanto una copia, anche per passarla su un altro telefono.</p>
       <div class="azioni">
         <button class="pulsante" id="esporta">Scarica la copia</button>
         <label class="pulsante">Ripristina una copia<input type="file" id="importa" accept="application/json" hidden></label>
@@ -669,6 +674,7 @@ function mostra() {
   else if (pagina === "ripasso") paginaRipasso(profilo);
   else if (pagina === "matematica") paginaMatematica(radice, profilo, a, b);
   else if (pagina === "mappe") paginaMappe(profilo);
+  else if (pagina === "libri") paginaLibri(radice, profilo, a, b);
   else if (pagina === "genitori") paginaGenitori();
   else paginaHome(profilo);
   window.scrollTo(0, 0);

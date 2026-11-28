@@ -7,6 +7,7 @@ App per il ripasso a casa, pensata per la famiglia. Si apre dal browser del tele
 | Funzione | Come funziona |
 |---|---|
 | Foto, schermate o PDF della lezione | Si scattano, si scelgono o si incollano fino a 6 foto o schermate di libro, quaderno o appunti, oppure si allega un PDF fino a 20 MB |
+| Libri in PDF | Si carica un libro in PDF, di studio o da leggere (romanzi, racconti): resta nel telefono. Si sceglie un capitolo dall'indice o un intervallo di pagine, da leggere e ascoltare con il righello oppure da trasformare in ripasso (fino a 40 pagine, 20 se fotografate). Per la narrativa il ripasso riguarda trama, personaggi, luoghi e parole difficili. L'app ricorda dove si è arrivati |
 | Scheda di ripasso | Riassunto breve e parole chiave, scritti per la classe del ragazzo |
 | Mappa concettuale | Claude prepara la mappa della lezione (titolo, rami colorati, concetti con verbi sulle frecce) con un'emoji per ogni concetto, secondo le indicazioni per i DSA; oppure la si crea da zero. Ogni riquadro si modifica e riceve un'immagine: foto, immagine scelta o incollata, oppure trovata nelle voci di Wikipedia in italiano con licenza libera (fonti elencate sotto la mappa). Zoom e stampa in A4 orizzontale |
 | Matematica | Quaderno con frazioni, potenze, radici e parentesi scritte come sul quaderno (anche dal telefono), un passaggio per riga: Barra e Riquadra sulla parte selezionata, colori, Ricopia per il passaggio successivo, lettura in italiano di ogni riga, esercizio ricopiato da una foto e controllo del passaggio con un suggerimento che non dà la soluzione. Operazioni in colonna guidate (addizione e sottrazione anche con la virgola, moltiplicazione, divisione), con colonne colorate u da h, riporti e aiuto a voce. Calcolatrice parlante e formulario |
@@ -77,6 +78,7 @@ I servizi gratuiti di altri fornitori sono stati esclusi perché le loro condizi
 | `colonna.js` | Passaggi e spiegazioni delle operazioni in colonna |
 | `leggimate.js` | Lettura delle formule in italiano |
 | `esporta.js` | Anteprima in fogli A4, creazione del PDF, condivisione e stampa |
+| `libri.js` | Libri in PDF: caricamento, indice, lettura con ascolto, ripasso per capitoli |
 | `immagini.js` | Archivio delle immagini delle mappe nel browser |
 | `caratteri/` | Caratteri Leggio e Leggio Scuola con le loro licenze OFL |
 | `stile.css` | Grafica, con tema chiaro e scuro automatico |
@@ -87,7 +89,7 @@ Non serve nessuna compilazione: sono file statici. Per provarla sul computer bas
 
 ## Librerie esterne
 
-Il quaderno di matematica usa MathLive 0.111.4 (licenza MIT), caricato da cdn.jsdelivr.net alla prima apertura e poi conservato per l'uso senza rete. Il PDF si crea con jsPDF 4.2.1 e html2canvas-pro 2.6.3 (licenza MIT), caricati dallo stesso indirizzo quando si preme Scarica PDF.
+Il quaderno di matematica usa MathLive 0.111.4 (licenza MIT), caricato da cdn.jsdelivr.net alla prima apertura e poi conservato per l'uso senza rete. I libri in PDF si leggono con PDF.js 6.4.299 (licenza Apache 2.0) e le pagine fotografate si ritagliano con pdf-lib 1.17.1 (MIT). Il PDF si crea con jsPDF 4.2.1 e html2canvas-pro 2.6.3 (licenza MIT), caricati dallo stesso indirizzo quando si preme Scarica PDF.
 
 ## Licenze dei caratteri
 

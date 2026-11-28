@@ -70,3 +70,8 @@ export async function importaImmagini(elenco) {
     indirizzi.delete(id);
   }
 }
+
+// Il file originale (per esempio il PDF di un libro), oppure null.
+export async function leggiBlob(id) {
+  return operazione("readonly", (s) => s.get(id)).catch(() => null);
+}

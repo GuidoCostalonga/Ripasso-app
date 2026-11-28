@@ -64,6 +64,7 @@ export function eliminaProfilo(pid) {
   dati.profili = dati.profili.filter((p) => p.id !== pid);
   dati.lezioni = dati.lezioni.filter((l) => l.profiloId !== pid);
   dati.quaderni = (dati.quaderni || []).filter((q) => q.profiloId !== pid);
+  dati.libri = (dati.libri || []).filter((b) => b.profiloId !== pid);
   salva();
 }
 
@@ -138,5 +139,24 @@ export function aggiungiQuaderno(profiloId, titolo, righe = []) {
 
 export function eliminaQuaderno(qid) {
   dati.quaderni = quaderni().filter((q) => q.id !== qid);
+  salva();
+}
+
+// ---------- Libri in PDF ----------
+
+const libri = () => (dati.libri ||= []);
+
+export const libriDi = (pid) => libri().filter((b) => b.profiloId === pid);
+export const libro = (bid) => libri().find((b) => b.id === bid);
+
+export function aggiungiLibro(profiloId, info) {
+  const b = { id: id(), profiloId, data: oggi(), letture: [], segno: 1, ...info };
+  libri().unshift(b);
+  salva();
+  return b;
+}
+
+export function eliminaLibro(bid) {
+  dati.libri = libri().filter((b) => b.id !== bid);
   salva();
 }
