@@ -1,7 +1,7 @@
 // Tiene in memoria i file dell'app, così si apre anche senza rete.
-const VERSIONE = "ripasso-v6";
+const VERSIONE = "ripasso-v7";
 const FILE = [
-  "./", "index.html", "stile.css", "app.js", "store.js", "ai.js", "lettore.js",
+  "./", "index.html", "stile.css", "app.js", "store.js", "ai.js", "lettore.js", "mappa.js", "immagini.js",
   "caratteri/Leggio-Regular.woff2", "caratteri/Leggio-Bold.woff2",
   "manifest.webmanifest", "icona.svg", "icona-192.png", "icona-512.png",
   "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@0.135.0/+esm",
@@ -22,6 +22,9 @@ self.addEventListener("activate", (e) => {
 // Prima la rete, poi la copia salvata. Le chiamate a Claude non passano di qui.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  // Solo i file dell'app e la libreria di Claude: ricerche e immagini del web passano dirette.
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin && url.hostname !== "cdn.jsdelivr.net") return;
   e.respondWith(
     fetch(e.request)
       .then((r) => {

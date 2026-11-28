@@ -159,3 +159,66 @@ export async function correggiRisposta(chiave, modello, classe, lezione, domanda
   ].join("\n\n");
   return chiedi(chiave, modello, istruzioniCorrezione(classe), [{ type: "text", text: contesto }], SCHEMA_CORREZIONE);
 }
+
+const NODO = {
+  type: "object",
+  additionalProperties: false,
+  required: ["etichetta", "nota", "verbo", "emoji", "ricerca"],
+  properties: {
+    etichetta: { type: "string" },
+    nota: { type: "string" },
+    verbo: { type: "string" },
+    emoji: { type: "string" },
+    ricerca: { type: "string" },
+  },
+};
+
+const SCHEMA_MAPPA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["titolo", "emoji", "rami"],
+  properties: {
+    titolo: { type: "string" },
+    emoji: { type: "string" },
+    rami: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [...NODO.required, "figli"],
+        properties: { ...NODO.properties, figli: { type: "array", items: NODO } },
+      },
+    },
+  },
+};
+
+function istruzioniMappa(classe) {
+  const primaria = /elementare/.test(classe);
+  return `Prepari una mappa concettuale per un ragazzo di ${classe} con difficoltà di lettura (DSA).
+Usa solo i contenuti della lezione fornita: nessun concetto, data o nome che non ci sia.
+
+Struttura:
+- "titolo": il concetto centrale, da 1 a 4 parole.
+- "rami": ${primaria ? "3 o 4" : "da 4 a 6"} rami principali (cause, fatti, conseguenze, protagonisti, luoghi, date e simili).
+- Per ogni ramo da 2 a ${primaria ? "3" : "5"} "figli". Non andare oltre questi livelli.
+- "etichetta": da 1 a 3 parole, con il termine esatto della lezione. Date e numeri in cifre.
+- "nota": al massimo 3 parole, oppure vuota se l'etichetta basta${primaria ? "; per le elementari lasciala vuota" : ""}.
+- "verbo": il verbo breve sulla freccia che arriva al nodo ("causa", "comprende", "si trova in", "porta a").
+- "emoji": una sola emoji chiara che rappresenti il concetto; la stessa emoji non si ripete per concetti diversi.
+- "ricerca": per i concetti concreti (luoghi, persone, animali, oggetti, fenomeni) il nome della voce di Wikipedia in italiano più adatta a trovare un'immagine, per esempio "Vesuvio" o "Giulio Cesare"; per i concetti astratti lascialo vuoto.
+- L'emoji del titolo va in "emoji" della radice.
+Ortografia italiana corretta, niente trattini come segno di pausa.
+${SICUREZZA}`;
+}
+
+export async function creaMappa(chiave, modello, classe, lezione) {
+  const testo = [
+    `Titolo: ${lezione.titolo}`,
+    `Materia: ${lezione.materia}`,
+    "Riassunto:",
+    ...lezione.riassunto,
+    "Parole chiave:",
+    ...lezione.concetti.map((c) => `${c.termine}: ${c.spiegazione}`),
+  ].join("\n");
+  return chiedi(chiave, modello, istruzioniMappa(classe), [{ type: "text", text: testo }], SCHEMA_MAPPA);
+}

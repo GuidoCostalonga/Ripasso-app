@@ -2,6 +2,8 @@
 import * as db from "./store.js";
 import { creaLezione, correggiRisposta, MODELLI } from "./ai.js";
 import { mostraLettore, nascondiLettore } from "./lettore.js";
+import { vistaMappa, idsImmagini } from "./mappa.js";
+import { eliminaImmagini, esportaImmagini, importaImmagini } from "./immagini.js";
 
 const CLASSI = [
   "prima elementare", "seconda elementare", "terza elementare", "quarta elementare", "quinta elementare",
@@ -241,7 +243,7 @@ function riduci(file) {
 function paginaLezione(profilo, lid, scheda = "scheda") {
   const l = db.lezione(lid);
   if (!l) return vai("#/");
-  const schede = { scheda: "Scheda", verifica: "Verifica", aperte: "Domande aperte", ripeti: "Da ripetere" };
+  const schede = { scheda: "Scheda", mappa: "Mappa", verifica: "Verifica", aperte: "Domande aperte", ripeti: "Da ripetere" };
   radice.innerHTML = `
     <a class="indietro" href="#/">← Lezioni</a>
     <header class="intestazione">
@@ -256,10 +258,15 @@ function paginaLezione(profilo, lid, scheda = "scheda") {
     <div id="contenuto"></div>
     <button class="testo pericolo" id="elimina">Elimina questa lezione</button>`;
   const contenuto = document.getElementById("contenuto");
-  ({ scheda: vistaScheda, verifica: vistaVerifica, aperte: vistaAperte, ripeti: vistaRipeti })[scheda](contenuto, l, profilo);
+  const viste = { scheda: vistaScheda, mappa: vistaMappa, verifica: vistaVerifica, aperte: vistaAperte, ripeti: vistaRipeti };
+  (viste[scheda] || vistaScheda)(contenuto, l, profilo);
   mostraLettore(radice);
   document.getElementById("elimina").addEventListener("click", () => {
-    if (confirm("Eliminare la lezione e tutti i suoi risultati?")) { db.eliminaLezione(l.id); vai("#/"); }
+    if (confirm("Eliminare la lezione e tutti i suoi risultati?")) {
+      eliminaImmagini(idsImmagini(l.mappa));
+      db.eliminaLezione(l.id);
+      vai("#/");
+    }
   });
 }
 
@@ -494,7 +501,7 @@ function paginaImpostazioni() {
     </section>
     <section class="carta">
       <h2>Copia di sicurezza</h2>
-      <p>Lezioni e risultati stanno solo in questo browser. Salvate ogni tanto una copia, anche per passarla su un altro telefono.</p>
+      <p>Lezioni, mappe e risultati stanno solo in questo browser. Salvate ogni tanto una copia, anche per passarla su un altro telefono.</p>
       <div class="azioni">
         <button class="pulsante" id="esporta">Scarica la copia</button>
         <label class="pulsante">Ripristina una copia<input type="file" id="importa" accept="application/json" hidden></label>
@@ -511,9 +518,11 @@ function paginaImpostazioni() {
     db.salvaCarattere(e.target.value);
     applicaCarattere(db.profiloAttivo());
   });
-  document.getElementById("esporta").addEventListener("click", () => {
+  document.getElementById("esporta").addEventListener("click", async () => {
+    const copia = JSON.parse(db.esporta());
+    copia.immagini = await esportaImmagini(copia.lezioni.flatMap((l) => idsImmagini(l.mappa)));
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([db.esporta()], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(copia)], { type: "application/json" }));
     a.download = `ripasso-copia-${db.oggi()}.json`;
     a.click();
   });
@@ -521,7 +530,11 @@ function paginaImpostazioni() {
     const file = e.target.files[0];
     if (!file || !confirm("Il ripristino sostituisce tutti i dati attuali. Continuare?")) return;
     try {
-      db.importa(await file.text());
+      const copia = JSON.parse(await file.text());
+      const immagini = copia.immagini;
+      delete copia.immagini;
+      db.importa(JSON.stringify(copia));
+      await importaImmagini(immagini);
       document.getElementById("esito-copia").innerHTML = avviso("Copia ripristinata.", "ok");
     } catch {
       document.getElementById("esito-copia").innerHTML = avviso("Il file scelto non è una copia valida.");

@@ -8,6 +8,7 @@ App per il ripasso a casa, pensata per la famiglia. Si apre dal browser del tele
 |---|---|
 | Foto, schermate o PDF della lezione | Si scattano, si scelgono o si incollano fino a 6 foto o schermate di libro, quaderno o appunti, oppure si allega un PDF fino a 20 MB |
 | Scheda di ripasso | Riassunto breve e parole chiave, scritti per la classe del ragazzo |
+| Mappa concettuale | Claude prepara la mappa della lezione (titolo, rami colorati, concetti con verbi sulle frecce) con un'emoji per ogni concetto, secondo le indicazioni per i DSA; oppure la si crea da zero. Ogni riquadro si modifica e riceve un'immagine: foto, immagine scelta o incollata, oppure trovata nelle voci di Wikipedia in italiano con licenza libera (fonti elencate sotto la mappa). Zoom e stampa in A4 orizzontale |
 | Verifica | Domande a scelta multipla con correzione immediata e spiegazione |
 | Domande aperte | Il ragazzo risponde con parole sue e riceve una correzione gentile |
 | Schede da ripetere | Ripasso a intervalli: una scheda ricordata torna dopo 1, 2, 4, 7, 15 e 30 giorni; una dimenticata torna il giorno dopo |
@@ -23,6 +24,7 @@ Il riassunto, le domande e le correzioni li prepara Claude, il modello di intell
 
 - Lezioni, risultati e chiave di accesso restano **solo nel browser del telefono** che si usa. Non c'è nessun server dell'app.
 - Le foto e i PDF vengono inviati ad Anthropic solo per preparare il ripasso e non vengono salvati dall'app. Con la chiave a pagamento Anthropic non li usa per addestrare i modelli.
+- Le immagini delle mappe restano nel telefono; la ricerca su Wikipedia invia solo la parola cercata.
 - Il repository è pubblico, ma contiene solo il programma: nessun dato della famiglia.
 
 ## Messa in linea con GitHub Pages (una volta sola)
@@ -68,6 +70,8 @@ I servizi gratuiti di altri fornitori sono stati esclusi perché le loro condizi
 | `ai.js` | Richieste a Claude: preparazione della lezione e correzione delle risposte aperte |
 | `store.js` | Archivio locale e calendario del ripasso |
 | `lettore.js` | Lettura ad alta voce e righello |
+| `mappa.js` | Mappe concettuali: disegno, modifica, immagini e ricerca su Wikipedia |
+| `immagini.js` | Archivio delle immagini delle mappe nel browser |
 | `caratteri/` | Caratteri Leggio e Leggio Scuola con le loro licenze OFL |
 | `stile.css` | Grafica, con tema chiaro e scuro automatico |
 | `sw.js` | Permette di aprire l'app anche senza rete |
