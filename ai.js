@@ -78,7 +78,21 @@ const SCHEMA_CORREZIONE = {
   },
 };
 
-function istruzioniLezione(classe, materia) {
+// Indicazioni in più quando il materiale viene da un libro in PDF.
+function istruzioniLibro(libro) {
+  if (!libro) return "";
+  const narrativa = libro.genere === "narrativa";
+  return `
+Il materiale sono le pagine ${libro.pagine} del libro «${libro.titolo}»${libro.autore ? ` di ${libro.autore}` : ""}${narrativa ? ", un libro di narrativa" : ""}.
+- Riassumi con parole tue: non copiare brani del libro, al massimo qualche parola tra virgolette.
+${narrativa ? `- "titolo": il capitolo o la parte letta, per esempio «Capitolo 3: la fuga».
+- "riassunto": che cosa succede, nell'ordine dei fatti, da 3 a 6 paragrafi brevi.
+- "concetti": personaggi (chi sono, come sono), luoghi, tempo della storia e parole difficili con il loro significato.
+- "verifica" e "aperte": domande di comprensione su fatti, personaggi, motivi delle azioni e sentimenti, senza inventare nulla.
+- "materia": "Lettura".` : `- "titolo": l'argomento delle pagine lette.`}`;
+}
+
+function istruzioniLezione(classe, materia, libro) {
   return `Sei un insegnante paziente che aiuta un ragazzo di ${classe} a ripassare.
 Ricevi le foto o il PDF di una lezione (pagine di libro, quaderno, appunti o schede)${materia ? ` di ${materia}` : ""}.
 
@@ -95,6 +109,7 @@ Regole:
 - "aperte": da 3 a 5 domande a cui rispondere con parole proprie; "traccia" è la risposta attesa in breve.
 - "schede": da 6 a 15 schede da ripetere, con una domanda o un termine sul fronte e la risposta breve sul retro.
 - "materia": la materia scolastica della lezione, con l'iniziale maiuscola.
+${istruzioniLibro(libro)}
 ${SICUREZZA}`;
 }
 
@@ -135,14 +150,16 @@ async function chiedi(chiave, modello, system, content, schema) {
   return JSON.parse(testo);
 }
 
-export async function creaLezione(chiave, modello, allegati, classe, materia) {
+export async function creaLezione(chiave, modello, allegati, classe, materia, libro = null) {
   const content = allegati.map((a) =>
     a.tipo === "pdf"
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: a.dati } }
-      : { type: "image", source: { type: "base64", media_type: "image/jpeg", data: a.dati } }
+      : a.tipo === "testo"
+        ? { type: "text", text: a.dati }
+        : { type: "image", source: { type: "base64", media_type: "image/jpeg", data: a.dati } }
   );
   content.push({ type: "text", text: "Prepara il materiale di ripasso per questa lezione." });
-  const lezione = await chiedi(chiave, modello, istruzioniLezione(classe, materia), content, SCHEMA_LEZIONE);
+  const lezione = await chiedi(chiave, modello, istruzioniLezione(classe, materia, libro), content, SCHEMA_LEZIONE);
   lezione.verifica = lezione.verifica.filter(
     (d) => d.opzioni.length >= 2 && d.corretta >= 0 && d.corretta < d.opzioni.length
   );

@@ -435,3 +435,16 @@ body.con-anteprima { overflow: hidden; }
   .foglio:last-child { break-after: auto; }
   .foglio.orizzontale { page: orizzontale; }
 }
+
+/* Libri in PDF */
+.pulsante.grande.secondario { background: var(--carta); color: var(--testo); border: 1px solid var(--bordo); }
+.azioni.due .pulsante.grande { margin: 0; }
+.dal-libro { display: block; margin: 4px 0; font-weight: 600; }
+.intervallo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.intervallo label { display: grid; gap: 4px; font-weight: 600; }
+.lettura-libro { font-size: 1.15rem; line-height: 1.7; max-width: 65ch; }
+.pagina-libro { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 16px 18px; margin: 12px 0; }
+.numero-pagina { font-size: 0.9rem; color: var(--tenue); margin: 0 0 8px; }
+.pagina-libro p { margin: 0 0 0.9em; }
+.pagina-immagine { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--bordo); }
+.navigazione-libro { justify-content: space-between; }
