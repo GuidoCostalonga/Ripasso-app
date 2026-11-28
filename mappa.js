@@ -295,7 +295,7 @@ export function vistaMappa(el, lezione, profilo, dopo) {
   async function generaConClaude() {
     const esito = el.querySelector("#mappa-esito");
     if (!db.chiaveApi()) {
-      esito.innerHTML = `<div class="avviso info">Per creare la mappa con Claude serve la chiave di accesso in Impostazioni. Puoi sempre crearla da zero.</div>`;
+      esito.innerHTML = `<div class="avviso info">Per creare la mappa con Claude serve la chiave di accesso in Opzioni. Puoi sempre crearla da zero.</div>`;
       return;
     }
     el.querySelectorAll("button").forEach((b) => (b.disabled = true));

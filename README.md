@@ -14,7 +14,7 @@ App per il ripasso a casa, pensata per la famiglia. Si apre dal browser del tele
 | Domande aperte | Il ragazzo risponde con parole sue e riceve una correzione gentile |
 | Schede da ripetere | Ripasso a intervalli: una scheda ricordata torna dopo 1, 2, 4, 7, 15 e 30 giorni; una dimenticata torna il giorno dopo |
 | Ascolto con righello | Il pulsante Ascolta legge ad alta voce la pagina frase per frase, con una fascia colorata che segue la frase letta e oscura il resto; toccando una frase si riparte da lì; la velocità si regola; il Righello si può usare anche in silenzio, seguendo il dito. Usa la voce del telefono: gratis e senza rete |
-| Carattere ad alta leggibilità | Leggio (medie, superiori, adulti) e Leggio Scuola (primi lettori): b d p q con forme diverse, testo più arioso. In automatico Leggio Scuola per le elementari e Leggio dalle medie; si cambia in Impostazioni |
+| Carattere ad alta leggibilità | Leggio (medie, superiori, adulti) e Leggio Scuola (primi lettori): b d p q con forme diverse, testo più arioso. In automatico Leggio Scuola per le elementari e Leggio dalle medie; si cambia in Opzioni |
 | Più figli | Un profilo per ciascuno, con nome e classe |
 | Spazio genitori | Lezioni caricate, media delle verifiche, schede in attesa, lezioni da riprendere |
 | Copia di sicurezza | Si scarica un file con tutti i dati e lo si ripristina su un altro telefono |
@@ -37,13 +37,13 @@ Il riassunto, le domande e le correzioni li prepara Claude, il modello di intell
 ## Prima configurazione sul telefono
 
 1. Un adulto crea una chiave di accesso su [platform.claude.com](https://platform.claude.com/settings/keys) e, nella stessa area, imposta un tetto di spesa mensile.
-2. Aprire l'indirizzo dell'app e incollare la chiave in **Impostazioni**.
+2. Aprire l'indirizzo dell'app e incollare la chiave in **Opzioni**.
 3. Aggiungere i profili dei figli.
 4. Aggiungere l'app alla schermata iniziale: su iPhone con Safari, pulsante Condividi e poi "Aggiungi a Home"; su Android con Chrome, menu e poi "Aggiungi a schermata Home".
 
 ## Costi e qualità
 
-L'app è gratuita; si paga solo l'uso di Claude, a consumo, con la chiave della famiglia. In **Impostazioni** si sceglie il modello:
+L'app è gratuita; si paga solo l'uso di Claude, a consumo, con la chiave della famiglia. In **Opzioni** si sceglie il modello:
 
 | Scelta | Modello | Prezzo ufficiale per milione di parti di testo (entrata / uscita) |
 |---|---|---|
@@ -58,7 +58,7 @@ L'app segue le [linee guida di Anthropic per i servizi usati da minori](https://
 
 - dichiara in modo visibile che schede e correzioni sono preparate da un'intelligenza artificiale e vanno controllate con il libro;
 - chiede a Claude di restare sugli argomenti scolastici, di non riportare dati personali né contenuti non adatti e, se un ragazzo esprime disagio, di invitarlo a parlarne con un adulto o con il Telefono Azzurro (19696);
-- tiene i dati solo sul telefono e spiega nella pagina Impostazioni dove vanno foto e risposte.
+- tiene i dati solo sul telefono e spiega nella pagina Opzioni dove vanno foto e risposte.
 
 I servizi gratuiti di altri fornitori sono stati esclusi perché le loro condizioni vietano le app usate da minori o prevedono l'uso dei dati inviati per addestrare i modelli.
 

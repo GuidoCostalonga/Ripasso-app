@@ -224,7 +224,7 @@ async function paginaQuaderno(radice, profilo, qid) {
     }
     if (b.dataset.riga === "controlla") {
       const esito = b.closest("li").querySelector(".esito-riga");
-      if (!db.chiaveApi()) { esito.innerHTML = avviso("Per il controllo serve la chiave di accesso in Impostazioni.", "info"); return; }
+      if (!db.chiaveApi()) { esito.innerHTML = avviso("Per il controllo serve la chiave di accesso in Opzioni.", "info"); return; }
       if (!r.valore.trim()) { esito.innerHTML = avviso("Scrivi prima il passaggio.", "info"); return; }
       const prima = q.righe.slice(0, i).reverse();
       const precedente = prima.find((x) => x.tipo === "formula" && x.valore.trim());
@@ -336,7 +336,7 @@ async function paginaQuaderno(radice, profilo, qid) {
     }
     d.querySelector("[data-trascrivi]").addEventListener("click", async (e) => {
       const esito = d.querySelector(".esito-foto");
-      if (!db.chiaveApi()) { esito.innerHTML = avviso("Serve la chiave di accesso in Impostazioni.", "info"); return; }
+      if (!db.chiaveApi()) { esito.innerHTML = avviso("Serve la chiave di accesso in Opzioni.", "info"); return; }
       if (!immagini.length) { esito.innerHTML = avviso("Aggiungi almeno una foto.", "info"); return; }
       e.target.disabled = true;
       esito.innerHTML = `<div class="attesa"><span class="rotella"></span> Leggo l'esercizio…</div>`;
