@@ -1,6 +1,6 @@
 // Interfaccia: pagine, navigazione e interazioni.
 import * as db from "./store.js";
-import { creaLezione, correggiRisposta, MODELLI } from "./ai.js";
+import { creaLezione, correggiRisposta, MODELLI, modelliDisponibili, provaServizio } from "./ai.js";
 import { mostraLettore, nascondiLettore } from "./lettore.js";
 import { vistaMappa, idsImmagini, sezioneMappa } from "./mappa.js";
 import { apriAnteprima } from "./esporta.js";
@@ -102,7 +102,7 @@ function paginaHome(profilo) {
 
 function paginaNuova(profilo) {
   if (!db.chiaveApi()) {
-    radice.innerHTML = `<section class="carta">${avviso("Prima di iniziare serve la chiave di accesso a Claude.", "info")}
+    radice.innerHTML = `<section class="carta">${avviso("Prima di iniziare va scelto il servizio di intelligenza artificiale: Claude con la sua chiave, oppure un altro servizio.", "info")}
       <a class="pulsante primario" href="#/impostazioni">Vai alle opzioni</a></section>`;
     return;
   }
@@ -563,20 +563,61 @@ function paginaGenitori() {
   }));
 }
 
+// Indirizzi dei servizi compatibili con il formato di OpenAI.
+const SERVIZI = {
+  openai: { nome: "OpenAI", base: "https://api.openai.com/v1" },
+  mistral: { nome: "Mistral", base: "https://api.mistral.ai/v1" },
+  gemini: { nome: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  openrouter: { nome: "OpenRouter", base: "https://openrouter.ai/api/v1" },
+  ollama: { nome: "Ollama sul computer di casa", base: "http://localhost:11434/v1" },
+  lmstudio: { nome: "LM Studio sul computer di casa", base: "http://localhost:1234/v1" },
+  altro: { nome: "Altro indirizzo", base: "" },
+};
+
 function paginaImpostazioni() {
-  const chiave = db.chiaveApi();
+  const chiave = db.chiaveClaude();
+  const srv = db.servizio();
   radice.innerHTML = `
     <h1>Opzioni</h1>
     <section class="carta">
-      <h2>Chiave di accesso a Claude</h2>
-      <p>La crea un adulto su <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Resta salvata solo su questo dispositivo. Consigliamo di impostare un tetto di spesa mensile nella stessa pagina.</p>
-      <form id="chiave" class="modulo">
-        <label>Chiave <input name="chiave" type="password" autocomplete="off" value="${esc(chiave)}" placeholder="sk-ant-…"></label>
-        <button class="primario">Salva</button>
+      <h2>Servizio di intelligenza artificiale</h2>
+      <form id="scelta-servizio" class="modulo">
+        <label class="opzione"><input type="radio" name="tipo" value="claude" ${srv.tipo !== "altro" ? "checked" : ""}>
+          <span><strong>Claude di Anthropic</strong> (consigliato)<br><small>Il servizio per cui l'app è pensata e provata, con le tutele per i minori previste da Anthropic.</small></span></label>
+        <label class="opzione"><input type="radio" name="tipo" value="altro" ${srv.tipo === "altro" ? "checked" : ""}>
+          <span><strong>Un altro servizio</strong><br><small>OpenAI, Mistral, Google Gemini, OpenRouter oppure un modello sul computer di casa (Ollama, LM Studio).</small></span></label>
       </form>
-      <div id="esito-chiave"></div>
+      <div id="blocco-claude" ${srv.tipo === "altro" ? "hidden" : ""}>
+        <p>La chiave la crea un adulto su <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Resta salvata solo su questo dispositivo. Consigliamo di impostare un tetto di spesa mensile nella stessa pagina.</p>
+        <form id="chiave" class="modulo">
+          <label>Chiave <input name="chiave" type="password" autocomplete="off" value="${esc(chiave)}" placeholder="sk-ant-…"></label>
+          <button class="primario">Salva</button>
+        </form>
+        <div id="esito-chiave"></div>
+      </div>
+      <div id="blocco-altro" ${srv.tipo === "altro" ? "" : "hidden"}>
+        <div class="avviso info">Prima di usarlo con i ragazzi controllate le condizioni del servizio scelto: alcuni vietano le app usate da minori o usano i dati inviati per addestrare i modelli (per esempio la versione gratuita di Google Gemini). Avviso e istruzioni di sicurezza dell'app restano attivi, ma la qualità di riassunti, mappe e correzioni dipende dal modello e può essere più bassa.</div>
+        <form id="altro" class="modulo">
+          <label>Servizio
+            <select name="preset">
+              ${Object.entries(SERVIZI).map(([k, v]) => `<option value="${k}" ${srv.preset === k ? "selected" : ""}>${v.nome}</option>`).join("")}
+            </select>
+          </label>
+          <label>Indirizzo <input name="base" inputmode="url" autocomplete="off" required value="${esc(srv.base || SERVIZI.openai.base)}"></label>
+          <label>Chiave <input name="chiave" type="password" autocomplete="off" value="${esc(srv.chiave || "")}" placeholder="non serve per i modelli sul computer"></label>
+          <div class="azioni"><button type="button" class="pulsante" id="carica-modelli">Carica i modelli</button></div>
+          <label>Modello <input name="modello" list="elenco-modelli" autocomplete="off" required value="${esc(srv.modello || "")}" placeholder="scegli dall'elenco o scrivi il nome"></label>
+          <datalist id="elenco-modelli"></datalist>
+          <p class="suggerimento">Per leggere foto e PDF serve un modello che accetta le immagini.</p>
+          <div class="azioni">
+            <button class="primario">Salva</button>
+            <button type="button" class="pulsante" id="prova-servizio">Prova il collegamento</button>
+          </div>
+        </form>
+        <div id="esito-altro"></div>
+      </div>
     </section>
-    <section class="carta">
+<section class="carta">
       <h2>Carattere</h2>
       <p>Leggio e Leggio Scuola sono caratteri ad alta leggibilità pensati per chi ha difficoltà di lettura: le lettere b d p q hanno forme diverse e il testo è più arioso.</p>
       <form id="carattere" class="modulo">
@@ -591,7 +632,7 @@ function paginaImpostazioni() {
       </form>
     </section>
     <section class="carta">
-      <h2>Qualità delle risposte</h2>
+      <h2>Qualità delle risposte di Claude</h2>
       <form id="modello" class="modulo">
         ${Object.entries({ economico: "costa pochissimo, adatto all'uso quotidiano", qualita: "legge meglio le foto difficili, costa circa 40 volte di più" }).map(([k, d]) => `
           <label class="opzione"><input type="radio" name="modello" value="${k}" ${db.modello() === k ? "checked" : ""}>
@@ -601,7 +642,7 @@ function paginaImpostazioni() {
     <section class="carta">
       <h2>Privacy</h2>
       <p>Lezioni, risultati e chiave restano solo in questo browser: l'app non ha un proprio server.</p>
-      <p>Le foto, i PDF e le risposte aperte vengono inviati ad Anthropic, che fornisce Claude, solo per preparare il ripasso. Con la chiave a pagamento Anthropic non le usa per addestrare i suoi modelli.</p>
+      <p>Le foto, i PDF e le risposte aperte vengono inviati al servizio di intelligenza artificiale scelto qui sopra, solo per preparare il ripasso. Con Claude e la chiave a pagamento Anthropic non li usa per addestrare i suoi modelli; con un altro servizio valgono le sue condizioni.</p>
       <p>${AVVISO_IA}</p>
     </section>
     <section class="carta">
@@ -613,6 +654,47 @@ function paginaImpostazioni() {
       </div>
       <div id="esito-copia"></div>
     </section>`;
+  const fAltro = document.getElementById("altro");
+  const esitoAltro = document.getElementById("esito-altro");
+  const leggiAltro = () => ({ tipo: "altro", preset: fAltro.preset.value, base: fAltro.base.value.trim(), chiave: fAltro.chiave.value.trim(), modello: fAltro.modello.value.trim() });
+  document.getElementById("scelta-servizio").addEventListener("change", (e) => {
+    const altro = e.target.value === "altro";
+    document.getElementById("blocco-claude").hidden = altro;
+    document.getElementById("blocco-altro").hidden = !altro;
+    if (!altro) db.salvaServizio({ ...db.servizio(), tipo: "claude" });
+    else if (db.servizio().base) db.salvaServizio({ ...db.servizio(), tipo: "altro" });
+  });
+  fAltro.preset.addEventListener("change", () => {
+    const p = SERVIZI[fAltro.preset.value];
+    if (p.base) fAltro.base.value = p.base;
+    fAltro.modello.value = "";
+    document.getElementById("elenco-modelli").innerHTML = "";
+  });
+  document.getElementById("carica-modelli").addEventListener("click", async () => {
+    esitoAltro.innerHTML = `<div class="attesa"><span class="rotella"></span> Chiedo l'elenco dei modelli…</div>`;
+    try {
+      const modelli = await modelliDisponibili(fAltro.base.value.trim(), fAltro.chiave.value.trim());
+      document.getElementById("elenco-modelli").innerHTML = modelli.map((m) => `<option value="${esc(m)}">`).join("");
+      esitoAltro.innerHTML = avviso(`${modelli.length} modelli disponibili: tocca il campo Modello per sceglierne uno.`, "ok");
+    } catch (errore) {
+      esitoAltro.innerHTML = avviso(errore.message);
+    }
+  });
+  fAltro.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const ok = db.salvaServizio(leggiAltro());
+    esitoAltro.innerHTML = ok ? avviso("Servizio salvato: da ora l'app usa questo modello.", "ok") : avviso("Impossibile salvare: il browser blocca l'archivio locale.");
+  });
+  document.getElementById("prova-servizio").addEventListener("click", async () => {
+    if (!fAltro.reportValidity()) return;
+    esitoAltro.innerHTML = `<div class="attesa"><span class="rotella"></span> Provo il collegamento…</div>`;
+    try {
+      await provaServizio(leggiAltro());
+      esitoAltro.innerHTML = avviso("Il servizio risponde correttamente. Ricordate di salvare.", "ok");
+    } catch (errore) {
+      esitoAltro.innerHTML = avviso(errore.message);
+    }
+  });
   document.getElementById("chiave").addEventListener("submit", (e) => {
     e.preventDefault();
     const ok = db.salvaChiaveApi(e.target.chiave.value.trim());

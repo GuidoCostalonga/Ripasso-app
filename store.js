@@ -39,7 +39,19 @@ export function aggiungiGiorni(giorni) {
   return d.toISOString().slice(0, 10);
 }
 
-export const chiaveApi = () => leggi(CHIAVE_API, "");
+// Servizio di intelligenza artificiale: Claude (predefinito) oppure un altro
+// servizio compatibile con il formato di OpenAI.
+const CHIAVE_SERVIZIO = "ripasso.servizio";
+export const servizio = () => leggi(CHIAVE_SERVIZIO, { tipo: "claude" });
+export const salvaServizio = (valore) => scrivi(CHIAVE_SERVIZIO, valore);
+
+// La chiave del servizio attivo; un servizio sul computer di casa può non averne.
+export function chiaveApi() {
+  const s = servizio();
+  if (s.tipo === "altro") return s.base && s.modello ? s.chiave || "nessuna" : "";
+  return leggi(CHIAVE_API, "");
+}
+export const chiaveClaude = () => leggi(CHIAVE_API, "");
 export const salvaChiaveApi = (valore) => scrivi(CHIAVE_API, valore);
 
 export const modello = () => leggi(CHIAVE_MODELLO, "economico");
