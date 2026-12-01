@@ -6,6 +6,7 @@ import { vistaMappa, idsImmagini, sezioneMappa } from "./mappa.js";
 import { apriAnteprima } from "./esporta.js";
 import { paginaMatematica } from "./matematica.js";
 import { paginaLibri } from "./libri.js";
+import { MODELLI_LOCALI } from "./locale.js";
 import { eliminaImmagini, esportaImmagini, importaImmagini } from "./immagini.js";
 
 const CLASSI = [
@@ -584,6 +585,8 @@ function paginaImpostazioni() {
       <form id="scelta-servizio" class="modulo">
         <label class="opzione"><input type="radio" name="tipo" value="claude" ${srv.tipo !== "altro" ? "checked" : ""}>
           <span><strong>Claude di Anthropic</strong> (consigliato)<br><small>Il servizio per cui l'app è pensata e provata, con le tutele per i minori previste da Anthropic.</small></span></label>
+        <label class="opzione"><input type="radio" name="tipo" value="locale" ${srv.tipo === "locale" ? "checked" : ""}>
+          <span><strong>Un modello sul dispositivo, senza internet</strong><br><small>Si scarica una volta (da 1,6 a 3,7 GB), poi lavora offline. Gratis e privato, ma più lento e meno preciso.</small></span></label>
         <label class="opzione"><input type="radio" name="tipo" value="altro" ${srv.tipo === "altro" ? "checked" : ""}>
           <span><strong>Un altro servizio</strong><br><small>OpenAI, Mistral, Google Gemini, OpenRouter oppure un modello sul computer di casa (Ollama, LM Studio).</small></span></label>
       </form>
@@ -594,6 +597,20 @@ function paginaImpostazioni() {
           <button class="primario">Salva</button>
         </form>
         <div id="esito-chiave"></div>
+      </div>
+      <div id="blocco-locale" ${srv.tipo === "locale" ? "" : "hidden"}>
+        <div class="avviso info">Il modello lavora tutto nel dispositivo: foto, PDF e risposte non escono dal telefono. Serve un dispositivo recente con WebGPU (Chrome o Edge aggiornati, Safari recente) e spazio libero. I modelli piccoli sono meno accurati di Claude: riassunti, mappe e correzioni vanno controllati con più attenzione, e ogni lezione può richiedere alcuni minuti. Le foto vengono lette con un riconoscimento del testo, anch'esso sul dispositivo: funziona bene con le pagine stampate, poco con la scrittura a mano.</div>
+        <div id="supporto-locale" class="suggerimento">Controllo il dispositivo…</div>
+        <form id="locale" class="modulo">
+          ${MODELLI_LOCALI.map((m) => `<label class="opzione"><input type="radio" name="modelloLocale" value="${m.id}" ${(srv.modelloLocale || MODELLI_LOCALI[0].id) === m.id ? "checked" : ""}>
+            <span><strong>${m.nome}</strong> · ${m.peso}<br><small>${m.nota}. Licenza ${m.licenza}.</small> <small class="stato-modello" data-modello="${m.id}"></small></span></label>`).join("")}
+          <progress id="avanzamento-locale" max="1" value="0" hidden></progress>
+          <div class="azioni">
+            <button type="button" class="primario" id="scarica-locale">⬇ Scarica e usa questo modello</button>
+            <button type="button" class="pulsante" id="elimina-locale">Elimina dal dispositivo</button>
+          </div>
+        </form>
+        <div id="esito-locale"></div>
       </div>
       <div id="blocco-altro" ${srv.tipo === "altro" ? "" : "hidden"}>
         <div class="avviso info">Prima di usarlo con i ragazzi controllate le condizioni del servizio scelto: alcuni vietano le app usate da minori o usano i dati inviati per addestrare i modelli (per esempio la versione gratuita di Google Gemini). Avviso e istruzioni di sicurezza dell'app restano attivi, ma la qualità di riassunti, mappe e correzioni dipende dal modello e può essere più bassa.</div>
@@ -658,11 +675,57 @@ function paginaImpostazioni() {
   const esitoAltro = document.getElementById("esito-altro");
   const leggiAltro = () => ({ tipo: "altro", preset: fAltro.preset.value, base: fAltro.base.value.trim(), chiave: fAltro.chiave.value.trim(), modello: fAltro.modello.value.trim() });
   document.getElementById("scelta-servizio").addEventListener("change", (e) => {
-    const altro = e.target.value === "altro";
-    document.getElementById("blocco-claude").hidden = altro;
-    document.getElementById("blocco-altro").hidden = !altro;
-    if (!altro) db.salvaServizio({ ...db.servizio(), tipo: "claude" });
-    else if (db.servizio().base) db.salvaServizio({ ...db.servizio(), tipo: "altro" });
+    const tipo = e.target.value;
+    document.getElementById("blocco-claude").hidden = tipo !== "claude";
+    document.getElementById("blocco-altro").hidden = tipo !== "altro";
+    document.getElementById("blocco-locale").hidden = tipo !== "locale";
+    if (tipo === "claude") db.salvaServizio({ ...db.servizio(), tipo: "claude" });
+    else if (tipo === "altro" && db.servizio().base) db.salvaServizio({ ...db.servizio(), tipo: "altro" });
+    else if (tipo === "locale" && db.servizio().modelloLocale) db.salvaServizio({ ...db.servizio(), tipo: "locale" });
+    if (tipo === "locale") controllaLocale();
+  });
+  // ---- modello sul dispositivo
+  const fLocale = document.getElementById("locale");
+  const esitoLocale = document.getElementById("esito-locale");
+  const barra = document.getElementById("avanzamento-locale");
+  const scelto = () => fLocale.modelloLocale.value;
+  const controllaLocale = async () => {
+    const loc = await import("./locale.js");
+    const sup = await loc.supportoWebGPU();
+    const spazio = await loc.spazioLibero();
+    document.getElementById("supporto-locale").textContent = sup.ok
+      ? `Questo dispositivo supporta i modelli locali.${spazio ? ` Spazio disponibile per l'app: circa ${(spazio / 1e9).toLocaleString("it-IT", { maximumFractionDigits: 1 })} GB.` : ""}`
+      : sup.motivo;
+    for (const el of fLocale.querySelectorAll(".stato-modello")) el.textContent = (await loc.modelloPresente(el.dataset.modello)) ? "✓ già scaricato" : "";
+  };
+  if (srv.tipo === "locale") controllaLocale();
+  document.getElementById("scarica-locale").addEventListener("click", async (e) => {
+    const loc = await import("./locale.js");
+    e.target.disabled = true;
+    barra.hidden = false;
+    esitoLocale.innerHTML = `<div class="attesa"><span class="rotella"></span> Preparo il modello… la prima volta scarica qualche gigabyte: meglio con il Wi-Fi.</div>`;
+    try {
+      await loc.scaricaModello(scelto(), (p, testo) => {
+        barra.value = p;
+        const t = esitoLocale.querySelector(".attesa");
+        if (t) t.lastChild.textContent = ` ${Math.round(p * 100)}%: ${testo.slice(0, 80)}`;
+      });
+      db.salvaServizio({ ...db.servizio(), tipo: "locale", modelloLocale: scelto() });
+      esitoLocale.innerHTML = avviso("Modello pronto: da ora l'app lavora sul dispositivo, anche senza internet.", "ok");
+      controllaLocale();
+    } catch (errore) {
+      esitoLocale.innerHTML = avviso(errore.message);
+    }
+    barra.hidden = true;
+    e.target.disabled = false;
+  });
+  document.getElementById("elimina-locale").addEventListener("click", async () => {
+    if (!confirm("Eliminare il modello dal dispositivo? Per usarlo di nuovo andrà riscaricato.")) return;
+    const loc = await import("./locale.js");
+    await loc.eliminaModello(scelto()).catch(() => {});
+    if (db.servizio().modelloLocale === scelto()) db.salvaServizio({ ...db.servizio(), tipo: "claude", modelloLocale: "" });
+    esitoLocale.innerHTML = avviso("Modello eliminato. Il servizio torna a Claude.", "ok");
+    controllaLocale();
   });
   fAltro.preset.addEventListener("change", () => {
     const p = SERVIZI[fAltro.preset.value];
