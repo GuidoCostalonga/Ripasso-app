@@ -26,7 +26,7 @@ Il riassunto, le domande e le correzioni li prepara Claude, il modello di intell
 ## Privacy
 
 - Lezioni, risultati e chiave di accesso restano **solo nel browser del telefono** che si usa. Non c'è nessun server dell'app.
-- Le foto e i PDF vengono inviati ad Anthropic solo per preparare il ripasso e non vengono salvati dall'app. Con la chiave a pagamento Anthropic non li usa per addestrare i modelli.
+- Le foto e i PDF vengono inviati al servizio di intelligenza artificiale scelto in Opzioni solo per preparare il ripasso e non vengono salvati dall'app. Con Claude e la chiave a pagamento Anthropic non li usa per addestrare i modelli; con un altro servizio valgono le sue condizioni.
 - Le immagini delle mappe restano nel telefono; la ricerca su Wikipedia invia solo la parola cercata.
 - Il repository è pubblico, ma contiene solo il programma: nessun dato della famiglia.
 
@@ -42,6 +42,17 @@ Il riassunto, le domande e le correzioni li prepara Claude, il modello di intell
 2. Aprire l'indirizzo dell'app e incollare la chiave in **Opzioni**.
 3. Aggiungere i profili dei figli.
 4. Aggiungere l'app alla schermata iniziale: su iPhone con Safari, pulsante Condividi e poi "Aggiungi a Home"; su Android con Chrome, menu e poi "Aggiungi a schermata Home".
+
+## Servizio di intelligenza artificiale
+
+In **Opzioni** si sceglie il servizio:
+
+| Scelta | Come si configura |
+|---|---|
+| Claude di Anthropic (consigliato) | Chiave creata su platform.claude.com |
+| Un altro servizio | Si sceglie OpenAI, Mistral, Google Gemini, OpenRouter, Ollama o LM Studio sul computer di casa, oppure un altro indirizzo compatibile con il formato di OpenAI; si inserisce la chiave, si carica l'elenco dei modelli e si prova il collegamento |
+
+Con un altro servizio le foto e le pagine dei PDF vengono inviate come immagini (fino a 20 pagine): serve un modello che accetta le immagini. Le istruzioni di sicurezza per i minori restano le stesse, ma le condizioni d'uso e il trattamento dei dati sono quelli del servizio scelto: vanno controllati prima di usarlo con i ragazzi. Ollama e LM Studio funzionano solo aprendo l'app nel browser dello stesso computer.
 
 ## Costi e qualità
 

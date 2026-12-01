@@ -1,5 +1,5 @@
 // Tiene in memoria i file dell'app, così si apre anche senza rete.
-const VERSIONE = "ripasso-v11";
+const VERSIONE = "ripasso-v12";
 const FILE = [
   "./", "index.html", "stile.css", "app.js", "store.js", "ai.js", "lettore.js", "mappa.js", "immagini.js", "matematica.js", "colonna.js", "leggimate.js", "esporta.js", "libri.js",
   "caratteri/Leggio-Regular.woff2", "caratteri/Leggio-Bold.woff2",

@@ -1,5 +1,6 @@
 // Collegamento con Claude: dalle foto o dal PDF della lezione al materiale di ripasso.
 import Anthropic from "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@0.135.0/+esm";
+import { servizio } from "./store.js";
 
 export const MODELLI = {
   economico: { id: "claude-haiku-5-5", nome: "Economico" },
@@ -123,6 +124,7 @@ ${SICUREZZA}`;
 }
 
 async function chiedi(chiave, modello, system, content, schema) {
+  if (servizio().tipo === "altro") return chiediAltro(servizio(), system, content, schema);
   const client = new Anthropic({ apiKey: chiave, dangerouslyAllowBrowser: true });
   const richiesta = {
     model: (MODELLI[modello] || MODELLI.economico).id,
@@ -300,4 +302,131 @@ Controlla se la riga scritta deriva correttamente dalla riga precedente.
 - Le formule sono in LaTeX: nelle risposte scrivile in parole o con simboli semplici, non in LaTeX.
 - Tono incoraggiante. Niente trattini come segno di pausa.
 ${SICUREZZA}`, [{ type: "text", text: testo }], SCHEMA_CONTROLLO);
+}
+
+// ---------- Altro servizio compatibile con il formato di OpenAI ----------
+
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.4.299/build/pdf.min.mjs";
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.4.299/build/pdf.worker.min.mjs";
+const PAGINE_PDF_MAX = 20;
+
+// Non tutti i servizi leggono i PDF: le pagine diventano immagini.
+async function pdfInImmagini(base64) {
+  const m = await import(PDFJS);
+  m.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  const dati = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const doc = await m.getDocument({ data: dati }).promise;
+  const immagini = [];
+  for (let n = 1; n <= Math.min(doc.numPages, PAGINE_PDF_MAX); n++) {
+    const pagina = await doc.getPage(n);
+    const vista = pagina.getViewport({ scale: 1200 / pagina.getViewport({ scale: 1 }).width });
+    const tela = document.createElement("canvas");
+    tela.width = vista.width;
+    tela.height = vista.height;
+    await pagina.render({ canvasContext: tela.getContext("2d"), viewport: vista, canvas: tela }).promise;
+    immagini.push(tela.toDataURL("image/jpeg", 0.85));
+  }
+  return immagini;
+}
+
+async function contenutoOpenAI(content) {
+  const fuori = [];
+  for (const b of content) {
+    if (b.type === "text") fuori.push({ type: "text", text: b.text });
+    else if (b.type === "image") fuori.push({ type: "image_url", image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } });
+    else if (b.type === "document") for (const url of await pdfInImmagini(b.source.data)) fuori.push({ type: "image_url", image_url: { url } });
+  }
+  return fuori;
+}
+
+// Completa i campi mancanti: alcuni modelli non rispettano lo schema alla lettera.
+function normalizza(valore, schema) {
+  if (schema.type === "object") {
+    const o = valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
+    return Object.fromEntries(Object.entries(schema.properties).map(([k, s]) => [k, normalizza(o[k], s)]));
+  }
+  if (schema.type === "array") return Array.isArray(valore) ? valore.map((v) => normalizza(v, schema.items)) : [];
+  if (schema.type === "boolean") return typeof valore === "boolean" ? valore : valore !== "false" && Boolean(valore ?? true);
+  if (schema.type === "integer") return Number.isFinite(+valore) ? Math.round(+valore) : 0;
+  if (schema.enum) return schema.enum.includes(valore) ? valore : schema.enum[schema.enum.length - 1];
+  return valore == null ? "" : String(valore);
+}
+
+function leggiJson(testo) {
+  const pulito = testo.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+  const inizio = pulito.indexOf("{"), fine = pulito.lastIndexOf("}");
+  return JSON.parse(pulito.slice(inizio, fine + 1));
+}
+
+async function postaChat(s, corpo) {
+  let r;
+  try {
+    r = await fetch(`${s.base.replace(/\/+$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(s.chiave ? { Authorization: `Bearer ${s.chiave}` } : {}) },
+      body: JSON.stringify(corpo),
+    });
+  } catch {
+    throw new Error("Il servizio non risponde: controlla la connessione e l'indirizzo in Opzioni. Alcuni servizi non accettano richieste da una pagina web.");
+  }
+  const testo = await r.text();
+  if (r.ok) return JSON.parse(testo);
+  if (/api[ _-]?key|unauthori[sz]ed|invalid.{0,20}(key|token)/i.test(testo)) throw new Error("La chiave di accesso del servizio non è valida. Controllala in Opzioni.");
+  if (r.status === 401 || r.status === 403) throw new Error("La chiave di accesso del servizio non è valida. Controllala in Opzioni.");
+  if (r.status === 404) throw new Error("Il servizio non trova il modello o l'indirizzo indicati in Opzioni.");
+  if (r.status === 429) throw new Error("Il servizio ha raggiunto un limite di richieste o di credito. Riprova più tardi.");
+  const errore = new Error(`Errore del servizio (${r.status}). Riprova più tardi.`);
+  errore.stato = r.status;
+  errore.dettaglio = testo.slice(0, 500);
+  throw errore;
+}
+
+async function chiediAltro(s, system, content, schema) {
+  const messaggi = [
+    { role: "system", content: system },
+    { role: "user", content: await contenutoOpenAI(content) },
+  ];
+  let risposta;
+  try {
+    risposta = await postaChat(s, { model: s.modello, messages: messaggi, response_format: { type: "json_schema", json_schema: { name: "risposta", schema, strict: true } } });
+  } catch (errore) {
+    if (errore.stato !== 400) throw errore;
+    // Servizio senza schemi: si chiede JSON e si descrive lo schema nelle istruzioni.
+    messaggi[0] = { role: "system", content: `${system}\n\nRispondi solo con un oggetto JSON valido che rispetta questo schema, senza altro testo:\n${JSON.stringify(schema)}` };
+    try {
+      risposta = await postaChat(s, { model: s.modello, messages: messaggi, response_format: { type: "json_object" } });
+    } catch (e2) {
+      if (e2.stato !== 400) throw e2;
+      risposta = await postaChat(s, { model: s.modello, messages: messaggi });
+    }
+  }
+  const scelta = risposta.choices?.[0];
+  if (scelta?.finish_reason === "length") throw new Error("La risposta è troppo lunga per il modello scelto: prova con meno pagine.");
+  try {
+    return normalizza(leggiJson(scelta?.message?.content || ""), schema);
+  } catch {
+    throw new Error("Il modello scelto non ha risposto nel formato richiesto. Prova di nuovo oppure scegli un modello più capace.");
+  }
+}
+
+// Elenco dei modelli offerti dal servizio, per le Opzioni.
+export async function modelliDisponibili(base, chiave) {
+  let r;
+  try {
+    r = await fetch(`${base.replace(/\/+$/, "")}/models`, { headers: chiave ? { Authorization: `Bearer ${chiave}` } : {} });
+  } catch {
+    throw new Error("Il servizio non risponde a questo indirizzo dal browser.");
+  }
+  if (r.status === 401 || r.status === 403) throw new Error("La chiave non è valida per questo servizio.");
+  if (!r.ok && /api[ _-]?key/i.test(await r.clone().text())) throw new Error("La chiave non è valida per questo servizio.");
+  if (!r.ok) throw new Error(`Il servizio ha risposto con un errore (${r.status}).`);
+  const d = await r.json();
+  return (d.data || d.models || []).map((m) => m.id || m.name).filter(Boolean).sort();
+}
+
+// Prova di collegamento con una richiesta minima.
+export async function provaServizio(s) {
+  return chiediAltro(s, "Rispondi in italiano.", [{ type: "text", text: "Scrivi solo la parola: pronto" }], {
+    type: "object", additionalProperties: false, required: ["parola"], properties: { parola: { type: "string" } },
+  });
 }
