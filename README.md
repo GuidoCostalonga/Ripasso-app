@@ -50,9 +50,12 @@ In **Opzioni** si sceglie il servizio:
 | Scelta | Come si configura |
 |---|---|
 | Claude di Anthropic (consigliato) | Chiave creata su platform.claude.com |
+| Un modello sul dispositivo, senza internet | Si sceglie Qwen2.5 1,5B (circa 1,6 GB, Apache 2.0), Llama 3.2 3B (circa 2,3 GB, Llama 3.2 Community License) o Phi-3.5 mini (circa 3,7 GB, MIT) e si scarica una volta; poi lavora offline con WebLLM. Le foto si leggono con il riconoscimento del testo di Tesseract, anch'esso sul dispositivo |
 | Un altro servizio | Si sceglie OpenAI, Mistral, Google Gemini, OpenRouter, Ollama o LM Studio sul computer di casa, oppure un altro indirizzo compatibile con il formato di OpenAI; si inserisce la chiave, si carica l'elenco dei modelli e si prova il collegamento |
 
 Con un altro servizio le foto e le pagine dei PDF vengono inviate come immagini (fino a 20 pagine): serve un modello che accetta le immagini. Le istruzioni di sicurezza per i minori restano le stesse, ma le condizioni d'uso e il trattamento dei dati sono quelli del servizio scelto: vanno controllati prima di usarlo con i ragazzi. Ollama e LM Studio funzionano solo aprendo l'app nel browser dello stesso computer.
+
+Il modello sul dispositivo richiede WebGPU (Chrome o Edge aggiornati, Safari recente), memoria e spazio libero; è gratuito e i dati non escono dal dispositivo, ma è più lento e meno preciso di Claude e gestisce circa 9.000 caratteri di materiale per volta.
 
 ## Costi e qualità
 
@@ -100,7 +103,7 @@ Non serve nessuna compilazione: sono file statici. Per provarla sul computer bas
 
 ## Librerie esterne
 
-Il quaderno di matematica usa MathLive 0.111.4 (licenza MIT), caricato da cdn.jsdelivr.net alla prima apertura e poi conservato per l'uso senza rete. I libri in PDF si leggono con PDF.js 6.4.299 (licenza Apache 2.0) e le pagine fotografate si ritagliano con pdf-lib 1.17.1 (MIT). Il PDF si crea con jsPDF 4.2.1 e html2canvas-pro 2.6.3 (licenza MIT), caricati dallo stesso indirizzo quando si preme Scarica PDF.
+Il quaderno di matematica usa MathLive 0.111.4 (licenza MIT), caricato da cdn.jsdelivr.net alla prima apertura e poi conservato per l'uso senza rete. Il modello sul dispositivo usa WebLLM 0.2.87 (Apache 2.0) e il riconoscimento del testo Tesseract.js 7.0.0 (Apache 2.0). I libri in PDF si leggono con PDF.js 6.4.299 (licenza Apache 2.0) e le pagine fotografate si ritagliano con pdf-lib 1.17.1 (MIT). Il PDF si crea con jsPDF 4.2.1 e html2canvas-pro 2.6.3 (licenza MIT), caricati dallo stesso indirizzo quando si preme Scarica PDF.
 
 ## Licenze dei caratteri
 

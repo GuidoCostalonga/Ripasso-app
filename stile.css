@@ -448,3 +448,6 @@ body.con-anteprima { overflow: hidden; }
 .pagina-libro p { margin: 0 0 0.9em; }
 .pagina-immagine { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--bordo); }
 .navigazione-libro { justify-content: space-between; }
+
+#avanzamento-locale { width: 100%; height: 14px; }
+.stato-modello { color: var(--giusto); font-weight: 700; }

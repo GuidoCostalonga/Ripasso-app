@@ -125,6 +125,15 @@ ${SICUREZZA}`;
 
 async function chiedi(chiave, modello, system, content, schema) {
   if (servizio().tipo === "altro") return chiediAltro(servizio(), system, content, schema);
+  if (servizio().tipo === "locale") {
+    const { chiediLocale } = await import("./locale.js");
+    const testo = await chiediLocale(servizio().modelloLocale, system, content, schema);
+    try {
+      return normalizza(leggiJson(testo), schema);
+    } catch {
+      throw new Error("Il modello sul dispositivo non ha risposto nel formato richiesto. Riprova, oppure scegli un modello più capace in Opzioni.");
+    }
+  }
   const client = new Anthropic({ apiKey: chiave, dangerouslyAllowBrowser: true });
   const richiesta = {
     model: (MODELLI[modello] || MODELLI.economico).id,

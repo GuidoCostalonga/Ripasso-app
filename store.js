@@ -49,6 +49,7 @@ export const salvaServizio = (valore) => scrivi(CHIAVE_SERVIZIO, valore);
 export function chiaveApi() {
   const s = servizio();
   if (s.tipo === "altro") return s.base && s.modello ? s.chiave || "nessuna" : "";
+  if (s.tipo === "locale") return s.modelloLocale ? "locale" : "";
   return leggi(CHIAVE_API, "");
 }
 export const chiaveClaude = () => leggi(CHIAVE_API, "");
